@@ -32,11 +32,22 @@ export function AuthProvider({ children }) {
     return res.data.user;
   }, []);
 
+  const loginWithGoogle = useCallback(async (idToken) => {
+    const res = await authApi.googleLogin(idToken);
+    setAccessToken(res.accessToken);
+    setUser(res.data.user);
+    return res.data.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try { await authApi.logoutUser(); } catch { /* ignore */ }
     setAccessToken(null);
     setUser(null);
   }, []);
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={{ user, loading, login, loginWithGoogle, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
 }

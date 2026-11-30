@@ -9,6 +9,7 @@ import FormAlert from "../components/FormAlert";
 import Spinner from "../components/Spinner";
 import { registerUser } from "../api/auth";
 import { errorMessage } from "../api/client";
+import { useAuth } from "../context/AuthContext";
 
 const COUNTRIES = [
   { code: "+20", flag: "🇪🇬", label: "EG" },
@@ -22,6 +23,7 @@ const LABELS = ["", "Weak password", "Fair password", "Strong password"];
 
 export default function SignUp() {
   const navigate = useNavigate();
+  const { loginWithGoogle } = useAuth();
   const [f, setF] = useState({ fullName: "", email: "", cc: "+20", phone: "", password: "", terms: false });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -62,8 +64,18 @@ export default function SignUp() {
       <h1 className="fd-title">Create your account</h1>
       <p className="fd-sub">Join and discover workspaces that fit the way you work.</p>
 
-      <GoogleButton onClick={() => setError("Google sign-up is not available yet.")} />
-      <Divider>or continue with email</Divider>
+<GoogleButton
+  onSuccess={async (idToken) => {
+    setError("");
+    try {
+      await loginWithGoogle(idToken);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }}
+  onError={setError}
+/>      <Divider>or continue with email</Divider>
 
       <form onSubmit={submit} noValidate>
         <FormAlert>{error}</FormAlert>
