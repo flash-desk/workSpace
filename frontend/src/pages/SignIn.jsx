@@ -10,7 +10,7 @@ import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../api/client";
 
 export default function SignIn() {
-  const { login } = useAuth();
+const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -41,8 +41,19 @@ export default function SignIn() {
       <h1 className="fd-title mt-5">Welcome back</h1>
       <p className="fd-sub">Sign in to access your reserved desks, private suites, and team passes.</p>
 
-      <GoogleButton tinted onClick={() => setError("Google sign-in is not available yet.")} />
-      <Divider>or continue with email</Divider>
+<GoogleButton
+  tinted
+  onSuccess={async (idToken) => {
+    setError("");
+    try {
+      await loginWithGoogle(idToken);
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }}
+  onError={setError}
+/>      <Divider>or continue with email</Divider>
 
       <form onSubmit={submit} noValidate>
         {flash && <FormAlert type="success">{flash}</FormAlert>}

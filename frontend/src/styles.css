@@ -767,3 +767,15 @@ h2,
     stroke-dashoffset: -180;
   }
 }
+.fd-google-wrap { position: relative; width: 100%; }
+.fd-google-hit {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.01;          /* invisible but still clickable */
+  display: flex;
+  justify-content: center;
+  border-radius: 12px;
+}
+.fd-google-hit > div { width: 100%; }
+.fd-google-hit iframe { width: 100% !important; height: 100% !important; }
