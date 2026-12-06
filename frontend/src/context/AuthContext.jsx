@@ -32,8 +32,8 @@ export function AuthProvider({ children }) {
     return res.data.user;
   }, []);
 
-  const loginWithGoogle = useCallback(async (idToken) => {
-    const res = await authApi.googleLogin(idToken);
+  const loginWithGoogle = useCallback(async (idToken, accountType) => {
+    const res = await authApi.googleLogin(idToken, accountType);
     setAccessToken(res.accessToken);
     setUser(res.data.user);
     return res.data.user;

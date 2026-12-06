@@ -8,6 +8,7 @@ import FormAlert from "../components/FormAlert";
 import Spinner from "../components/Spinner";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../api/client";
+import { postLoginPath } from "../lib/ownerSetup";
 
 export default function SignIn() {
 const { login, loginWithGoogle } = useAuth();
@@ -26,8 +27,8 @@ const { login, loginWithGoogle } = useAuth();
     if (!email.trim() || !password) return setError("Email and password are required.");
     setLoading(true);
     try {
-      await login(email.trim(), password);
-      navigate("/dashboard", { replace: true });
+      const u = await login(email.trim(), password);
+      navigate(postLoginPath(u), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -46,8 +47,8 @@ const { login, loginWithGoogle } = useAuth();
   onSuccess={async (idToken) => {
     setError("");
     try {
-      await loginWithGoogle(idToken);
-      navigate("/dashboard", { replace: true });
+      const u = await loginWithGoogle(idToken);
+      navigate(postLoginPath(u), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -86,7 +87,7 @@ const { login, loginWithGoogle } = useAuth();
       </form>
 
       <p className="text-center small mt-4 mb-0">
-        Don't have an account? <Link to="/register" className="fd-link ms-1">Create account</Link>
+        Don't have an account? <Link to="/get-started" className="fd-link ms-1">Create account</Link>
       </p>
     </AuthLayout>
   );
