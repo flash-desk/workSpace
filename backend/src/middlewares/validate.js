@@ -15,7 +15,9 @@ const validate = (schema) => (req, res, next) => {
         AppError.create(`${path}: ${issue.message}`, 422, httpStateText[422]),
       );
     }
-    req[key] = result.data;
+    // Express 5 makes req.query a getter-only property, so plain assignment throws.
+    if (key === "query") Object.defineProperty(req, "query", { value: result.data, writable: true, configurable: true, enumerable: true });
+    else req[key] = result.data;
   }
   next();
 };

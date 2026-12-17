@@ -1,0 +1,713 @@
+{
+  "venues": [
+    {
+      "unit": "main-floor-flex-desk",
+      "name": "The Desk Hub",
+      "address": "14 Albert Al Awal, Smouha",
+      "area": "Smouha",
+      "google": "4.8",
+      "checkins": "4.8 (38 check-ins)",
+      "chips": [
+        "Hot Desks",
+        "Quiet FlexPods",
+        "Meeting Rooms"
+      ],
+      "types": [
+        "Hot Desk",
+        "Coworking",
+        "Meeting Room"
+      ],
+      "amenities": [
+        "Coffee",
+        "Wi-Fi",
+        "Printing"
+      ],
+      "from": 180,
+      "photo": "/assets/home/space-1.jpg",
+      "pin": {
+        "x": 47,
+        "y": 60
+      },
+      "slug": "desk-hub",
+      "order": 0
+    },
+    {
+      "unit": "flux-courtyard-desk",
+      "name": "Flux Co-working Space",
+      "address": "Abdel Qader Ragab St, Kafr Abdo",
+      "area": "Kafr Abdo",
+      "google": "4.8",
+      "checkins": "4.9 (42 check-ins)",
+      "chips": [
+        "Hot Desks",
+        "Garden Rooms"
+      ],
+      "types": [
+        "Hot Desk",
+        "Coworking"
+      ],
+      "amenities": [
+        "Coffee",
+        "Wi-Fi"
+      ],
+      "from": 110,
+      "photo": "/assets/home/space-2.jpg",
+      "pin": {
+        "x": 74,
+        "y": 56
+      },
+      "slug": "flux",
+      "order": 1
+    },
+    {
+      "unit": "pivot-smart-desk",
+      "name": "Pivot Co-working Space",
+      "address": "Fawzy Moaz St., Green Plaza District",
+      "area": "Smouha",
+      "google": "4.7",
+      "checkins": "4.8 (56 check-ins)",
+      "chips": [
+        "Hot Desks",
+        "Private Suites",
+        "Boardrooms"
+      ],
+      "types": [
+        "Hot Desk",
+        "Coworking",
+        "Private Office",
+        "Meeting Room"
+      ],
+      "amenities": [
+        "Dual Displays",
+        "Printing",
+        "Wi-Fi"
+      ],
+      "from": 195,
+      "photo": "/assets/home/space-3.jpg",
+      "pin": {
+        "x": 40,
+        "y": 82
+      },
+      "slug": "pivot",
+      "order": 2
+    },
+    {
+      "unit": "aura-terrace-desk",
+      "name": "Aura Co-working Space",
+      "address": "Corniche Blvd, Stanley Bridge",
+      "area": "Stanley",
+      "google": "4.6",
+      "checkins": "4.7 (26 check-ins)",
+      "chips": [
+        "Hot Desks",
+        "Meeting Rooms",
+        "Studio Pods"
+      ],
+      "types": [
+        "Hot Desk",
+        "Coworking",
+        "Meeting Room",
+        "Podcast Studio"
+      ],
+      "amenities": [
+        "Sea Terrace",
+        "Coffee",
+        "Wi-Fi"
+      ],
+      "from": 210,
+      "photo": "/assets/home/space-4.jpg",
+      "pin": {
+        "x": 84,
+        "y": 30
+      },
+      "slug": "aura",
+      "order": 3
+    }
+  ],
+  "units": [
+    {
+      "slug": "main-floor-flex-desk",
+      "perGuest": true,
+      "approval": "instant",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "The Desk Hub",
+        "address": "14 Albert Al Awal, Smouha",
+        "area": "Smouha",
+        "rating": "4.8",
+        "reviews": 120,
+        "spaces": 12,
+        "photo": "/assets/home/space-1.jpg"
+      },
+      "coords": [
+        31.2156,
+        29.9422
+      ],
+      "addressLine": "14 Fawzi Moaz St, Smouha, Alexandria",
+      "name": "Main Floor Flex Desk",
+      "kind": "Hot Desk · 3rd Floor",
+      "rating": "4.8",
+      "reviews": 120,
+      "hourly": 45,
+      "half": 110,
+      "full": 180,
+      "desc": "Drop-in ergonomic hot desk on the 3rd-floor architectural hall of The Desk Hub. Includes universal power and USB-C at every seat, dual 10 Gbps fiber, and direct access to the specialty coffee bar and quiet lounge."
+    },
+    {
+      "slug": "flux-courtyard-desk",
+      "perGuest": true,
+      "approval": "instant",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "Flux Co-working Space",
+        "address": "Abdel Qader Ragab St, Kafr Abdo",
+        "area": "Kafr Abdo",
+        "rating": "4.8",
+        "reviews": 184,
+        "spaces": 8,
+        "photo": "/assets/home/space-2.jpg"
+      },
+      "coords": [
+        31.2381,
+        29.9548
+      ],
+      "addressLine": "Abdel Qader Ragab St, Kafr Abdo, Alexandria",
+      "name": "Courtyard Hot Desk",
+      "kind": "Hot Desk · Ground Floor",
+      "hourly": 35,
+      "half": 90,
+      "full": 140,
+      "rating": "4.8",
+      "reviews": 184,
+      "desc": "Open desk in the garden courtyard at Flux, with shaded seating, fast Wi-Fi and a specialty café bar a few steps away."
+    },
+    {
+      "slug": "pivot-smart-desk",
+      "perGuest": true,
+      "approval": "instant",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "Pivot Co-working Space",
+        "address": "Fawzy Moaz St., Green Plaza District",
+        "area": "Smouha",
+        "rating": "4.7",
+        "reviews": 312,
+        "spaces": 16,
+        "photo": "/assets/home/space-3.jpg"
+      },
+      "coords": [
+        31.2118,
+        29.9412
+      ],
+      "addressLine": "Fawzy Moaz St., Green Plaza District, Smouha",
+      "name": "Smart Pass Hot Desk",
+      "kind": "Hot Desk · 2nd Floor",
+      "hourly": 28,
+      "half": 70,
+      "full": 110,
+      "rating": "4.7",
+      "reviews": 312,
+      "desc": "Dual-power, dual-display desks with 24/7 smart-pass access. Built for engineering squads and remote teams."
+    },
+    {
+      "slug": "aura-terrace-desk",
+      "perGuest": true,
+      "approval": "instant",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "Aura Co-working Space",
+        "address": "Corniche Blvd, Stanley Bridge",
+        "area": "Stanley",
+        "rating": "4.6",
+        "reviews": 26,
+        "spaces": 10,
+        "photo": "/assets/home/space-4.jpg"
+      },
+      "coords": [
+        31.233,
+        29.949
+      ],
+      "addressLine": "Corniche Blvd, Stanley Bridge, Alexandria",
+      "name": "Terrace Hot Desk",
+      "kind": "Hot Desk · Sea Terrace",
+      "hourly": 50,
+      "half": 120,
+      "full": 210,
+      "rating": "4.6",
+      "reviews": 26,
+      "desc": "Waterfront terrace desks with Mediterranean views, studio pods nearby and a barista on the floor."
+    },
+    {
+      "slug": "sea-view-hot-desk",
+      "perGuest": true,
+      "approval": "instant",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "The Lighthouse Loft",
+        "address": "Stanley, Alexandria",
+        "area": "Stanley",
+        "rating": "4.9",
+        "reviews": 184,
+        "spaces": 6,
+        "photo": "/assets/explore/offer-1.jpg"
+      },
+      "coords": [
+        31.233,
+        29.949
+      ],
+      "addressLine": "Stanley, Alexandria",
+      "name": "Sea-View Hot Desk",
+      "kind": "Hot Desk · Stanley",
+      "hourly": 30,
+      "half": 95,
+      "full": 160,
+      "rating": "4.9",
+      "reviews": 184,
+      "desc": "Window-line hot desks facing the Stanley waterfront, with 10 Gbps Wi-Fi. Currently 20% off the day pass."
+    },
+    {
+      "slug": "quiet-focus-flexpod",
+      "perGuest": true,
+      "approval": "instant",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "Stanley Bay Hub",
+        "address": "Stanley, Alexandria",
+        "area": "Stanley",
+        "rating": "4.7",
+        "reviews": 96,
+        "spaces": 5,
+        "photo": "/assets/explore/offer-2.jpg"
+      },
+      "coords": [
+        31.233,
+        29.949
+      ],
+      "addressLine": "Stanley Bay, Alexandria",
+      "name": "Quiet Focus FlexPod",
+      "kind": "Quiet FlexPod · Stanley",
+      "hourly": 40,
+      "half": 120,
+      "full": 190,
+      "rating": "4.7",
+      "reviews": 96,
+      "desc": "Sound-isolated single-seat pod rated at -32 dB. Includes a free espresso with every booking while the offer runs."
+    },
+    {
+      "slug": "garden-boardroom",
+      "perGuest": false,
+      "approval": "manual",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "Kafr Abdo Atelier",
+        "address": "Kafr Abdo, Alexandria",
+        "area": "Kafr Abdo",
+        "rating": "4.8",
+        "reviews": 74,
+        "spaces": 4,
+        "photo": "/assets/explore/offer-3.jpg"
+      },
+      "coords": [
+        31.2381,
+        29.9548
+      ],
+      "addressLine": "Kafr Abdo, Alexandria",
+      "name": "Garden Boardroom (8p)",
+      "kind": "Meeting Room · Garden Level",
+      "hourly": 480,
+      "half": 1600,
+      "full": 3000,
+      "rating": "4.8",
+      "reviews": 74,
+      "desc": "Eight-seat boardroom overlooking the garden with a 4K display and conferencing kit. The host reviews each request."
+    },
+    {
+      "slug": "private-suite-4",
+      "perGuest": false,
+      "approval": "manual",
+      "gallery": [
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "main": "/assets/explore/detail-main.jpg",
+      "amenities": [
+        {
+          "icon": "bi-wifi",
+          "title": "Wi-Fi",
+          "text": "10 Gbps Fiber"
+        },
+        {
+          "icon": "bi-cup-hot",
+          "title": "Coffee",
+          "text": "Unlimited Roast"
+        },
+        {
+          "icon": "bi-snow",
+          "title": "AC",
+          "text": "Climate Control"
+        },
+        {
+          "icon": "bi-people",
+          "title": "Meeting Rooms",
+          "text": "4–12 Guests"
+        },
+        {
+          "icon": "bi-plug",
+          "title": "Power Outlets",
+          "text": "At Every Desk"
+        }
+      ],
+      "host": {
+        "name": "Karim Al-Sayed",
+        "initials": "KA",
+        "role": "Community Host & Founder",
+        "response": "100% response rate",
+        "avg": "6 mins"
+      },
+      "hours": {
+        "open": 8,
+        "close": 22,
+        "text": "Sun – Thu: 08:00 AM – 10:00 PM · Fri – Sat: 10:00 AM – 08:00 PM"
+      },
+      "access": "24/7 keycard for members",
+      "venue": {
+        "name": "Smouha Tech Bay",
+        "address": "Smouha, Alexandria",
+        "area": "Smouha",
+        "rating": "4.6",
+        "reviews": 58,
+        "spaces": 7,
+        "photo": "/assets/explore/offer-4.jpg"
+      },
+      "coords": [
+        31.2118,
+        29.9412
+      ],
+      "addressLine": "Smouha, Alexandria",
+      "name": "4-Person Private Suite",
+      "kind": "Private Suite · Smouha",
+      "hourly": 90,
+      "half": 380,
+      "full": 720,
+      "rating": "4.6",
+      "reviews": 58,
+      "desc": "Lockable suite with four desks and keycard access. The host reviews each request before your pass unlocks."
+    }
+  ]
+}
