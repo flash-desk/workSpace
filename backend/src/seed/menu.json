@@ -1,0 +1,71 @@
+[
+  {
+    "cat": "Specialty Coffee",
+    "items": [
+      {
+        "id": "v60",
+        "name": "Single-Origin V60",
+        "price": 75,
+        "desc": "Ethiopian Yirgacheffe, jasmine & bergamot."
+      },
+      {
+        "id": "spanish",
+        "name": "Spanish Iced Latte",
+        "price": 85,
+        "desc": "Double ristretto, chilled oat or dairy milk."
+      },
+      {
+        "id": "macchiato",
+        "name": "Espresso Macchiato",
+        "price": 55,
+        "desc": "Dark-chocolate roast with micro-foam."
+      },
+      {
+        "id": "cardamom",
+        "name": "Turkish Cardamom Coffee",
+        "price": 45,
+        "desc": "Simmered with green cardamom & water."
+      }
+    ]
+  },
+  {
+    "cat": "Cold & Matcha",
+    "items": [
+      {
+        "id": "matcha",
+        "name": "Ceremonial Matcha",
+        "price": 95,
+        "desc": "Uji first-harvest matcha over oat milk."
+      },
+      {
+        "id": "lemonade",
+        "name": "Fresh Mint Lemonade",
+        "price": 50,
+        "desc": "Cold-pressed lemon, mint & sparkling water."
+      }
+    ]
+  },
+  {
+    "cat": "Bakery & Bites",
+    "items": [
+      {
+        "id": "croissant",
+        "name": "Butter Croissant",
+        "price": 65,
+        "desc": "Warmed French-butter pastry with fig jam."
+      },
+      {
+        "id": "ciabatta",
+        "name": "Turkey Ciabatta",
+        "price": 120,
+        "desc": "Smoked turkey, aged gouda & arugula."
+      },
+      {
+        "id": "dates",
+        "name": "Dates & Oat Bites",
+        "price": 55,
+        "desc": "Siwa dates, roasted almond & rolled oats."
+      }
+    ]
+  }
+]

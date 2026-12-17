@@ -8,9 +8,10 @@ import FormAlert from "../components/FormAlert";
 import Spinner from "../components/Spinner";
 import { useAuth } from "../context/AuthContext";
 import { errorMessage } from "../api/client";
+import { postLoginPath } from "../lib/ownerSetup";
 
 export default function SignIn() {
-  const { login } = useAuth();
+const { login, loginWithGoogle } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState("");
@@ -26,8 +27,8 @@ export default function SignIn() {
     if (!email.trim() || !password) return setError("Email and password are required.");
     setLoading(true);
     try {
-      await login(email.trim(), password);
-      navigate("/dashboard", { replace: true });
+      const u = await login(email.trim(), password);
+      navigate(postLoginPath(u), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -41,8 +42,19 @@ export default function SignIn() {
       <h1 className="fd-title mt-5">Welcome back</h1>
       <p className="fd-sub">Sign in to access your reserved desks, private suites, and team passes.</p>
 
-      <GoogleButton tinted onClick={() => setError("Google sign-in is not available yet.")} />
-      <Divider>or continue with email</Divider>
+<GoogleButton
+  tinted
+  onSuccess={async (idToken) => {
+    setError("");
+    try {
+      const u = await loginWithGoogle(idToken);
+      navigate(postLoginPath(u), { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }}
+  onError={setError}
+/>      <Divider>or continue with email</Divider>
 
       <form onSubmit={submit} noValidate>
         {flash && <FormAlert type="success">{flash}</FormAlert>}
@@ -75,7 +87,7 @@ export default function SignIn() {
       </form>
 
       <p className="text-center small mt-4 mb-0">
-        Don't have an account? <Link to="/register" className="fd-link ms-1">Create account</Link>
+        Don't have an account? <Link to="/get-started" className="fd-link ms-1">Create account</Link>
       </p>
     </AuthLayout>
   );

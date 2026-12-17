@@ -5,6 +5,10 @@ import notFound from "./middlewares/notFound.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 import authRoutes from "./modules/auth/auth.routes.js"
 import userRoutes from "./modules/users/users.routes.js";
+import spacesRoutes from "./modules/spaces/spaces.routes.js";
+import bookingsRoutes from "./modules/bookings/bookings.routes.js";
+import notificationsRoutes from "./modules/notifications/notifications.routes.js";
+import plansRoutes from "./modules/plans/plans.routes.js";
 
 
 const app = express();
@@ -23,6 +27,10 @@ app.get("/health", (req, res) => res.json({ status: "OK" }));
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/spaces", spacesRoutes);
+app.use("/api/v1/bookings", bookingsRoutes);
+app.use("/api/v1/notifications", notificationsRoutes);
+app.use("/api/v1/plans", plansRoutes);
 
 app.use(notFound);
 app.use(globalErrorHandler);
