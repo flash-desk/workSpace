@@ -6,9 +6,14 @@ import Modal from "../components/Modal";
 import QrCode from "../components/QrCode";
 import RadarMap from "../components/RadarMap";
 import { useAuth } from "../context/AuthContext";
-import { bookingActions, notifyActions, useBookings } from "../lib/store";
-import { MENU, MENU_ITEM_ICON, PAST_VISITS, REVIEWS, TRANSIT, fmtDate, fmtEGP, hourLabel, mapsLink, toISODate, unitById } from "../lib/exploreData";
+import { bookingActions, loadNotifications as loadNotificationsNow, useBookings } from "../lib/store";
+import { fetchMenu, fetchSpace, placeCafeOrder, sendHostMessage } from "../api/site";
+import { errorMessage } from "../api/client";
+import { AMENITY_INFO, MENU_ITEM_ICON, REVIEWS, TRANSIT, arrivalText as arrivalOf, fmtEGP, hourLabel, mapsLink, toISODate } from "../lib/exploreData";
 
+const kindOf = (s) => (s.zone ? `${s.type} · ${s.zone}` : s.type);
+const initialsOf = (name) => name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+const bookingLine = (b) => `${b.guests}x Workspace Booking (${b.mode === "hours" ? `${b.endHour - b.startHour} hr${b.endHour - b.startHour === 1 ? "" : "s"}` : b.duration === "half" ? "Half Day" : "Full Day"})`;
 const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
 const METHODS = {
   card: { label: "Visa / Mastercard", sub: "Instant authorization · Protected by FlashDesk", icon: "bi-credit-card", short: "Visa ••••4821" },
@@ -18,31 +23,56 @@ const METHODS = {
 
 export default function SpaceDetail() {
   const { id } = useParams();
-  const unit = unitById(id);
-  if (!unit) {
-    return (
-      <div className="fs-page">
-        <SiteNav />
-        <main className="fs-container fs-soon">
-          <span className="fs-eyebrow">NOT FOUND</span>
-          <h1>We couldn't find that space.</h1>
-          <Link to="/explore" className="fs-btn-dark"><i className="bi bi-arrow-left" /> Back to Explore</Link>
-        </main>
-        <SiteFooter variant="guest" />
-      </div>
-    );
-  }
-  return <SpaceView key={unit.id} unit={unit} />;
+  const [space, setSpace] = useState(null);
+  const [status, setStatus] = useState("loading"); // loading | ready | notfound | error
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    let stale = false;
+    setStatus("loading");
+    fetchSpace(id)
+      .then((d) => { if (!stale) { setSpace(d.space); setStatus("ready"); } })
+      .catch((e) => {
+        if (stale) return;
+        setStatus(e?.response?.status === 404 ? "notfound" : "error");
+        setMessage(errorMessage(e));
+      });
+    return () => { stale = true; };
+  }, [id]);
+
+  if (status === "ready") return <SpaceView key={space.id} space={space} />;
+  return (
+    <div className="fs-page">
+      <SiteNav />
+      <main className="fs-container fs-soon">
+        {status === "loading" ? (
+          <><span className="fs-eyebrow">LOADING</span><h1>Loading space…</h1></>
+        ) : (
+          <>
+            <span className="fs-eyebrow">{status === "notfound" ? "NOT FOUND" : "ERROR"}</span>
+            <h1>{status === "notfound" ? "We couldn't find that space." : "We couldn't load that space."}</h1>
+            {status === "error" && <p className="fs-muted">{message}</p>}
+            <Link to="/explore" className="fs-btn-dark"><i className="bi bi-arrow-left" /> Back to Explore</Link>
+          </>
+        )}
+      </main>
+      <SiteFooter variant="guest" />
+    </div>
+  );
 }
 
-function SpaceView({ unit }) {
+function SpaceView({ space }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const bookings = useBookings();
-  const booking = bookings.find((b) => b.unitId === unit.id && b.status !== "canceled");
-
   const today = useMemo(() => new Date(), []);
+  const todayISO = toISODate(today);
+  // the booking this widget reflects: an active one for this space that hasn't passed yet
+  const booking = bookings.find((b) => b.space.id === space.id && (b.status === "confirmed" || b.status === "pending") && b.date >= todayISO);
+  const pastVisits = bookings.filter((b) => b.status === "confirmed" && b.date < todayISO);
+  const [menu, setMenu] = useState([]);
+  useEffect(() => { fetchMenu().then((d) => setMenu(d.menu)).catch(() => {}); }, []);
   const [date, setDate] = useState(toISODate(today));
   const [mode, setMode] = useState("day"); // "day" | "hours"
   const [duration, setDuration] = useState("full");
@@ -56,8 +86,8 @@ function SpaceView({ unit }) {
   const [cart, setCart] = useState({});
   const [toast, setToast] = useState("");
 
-  const { open, close } = unit.hours;
-  const v = unit.venue;
+  const open = space.venue.opensAt, close = space.venue.closesAt;
+  const v = space.venue;
 
   useEffect(() => { // ?menu=1 / ?directions=1 only open the modal once
     if (params.get("menu") || params.get("directions")) setParams({}, { replace: true });
@@ -71,8 +101,8 @@ function SpaceView({ unit }) {
 
   // ---- price ----
   const hours = Math.max(0, to - from);
-  const base = mode === "hours" ? unit.hourly * hours : duration === "half" ? unit.half : unit.full;
-  const qty = unit.perGuest ? guests : 1;
+  const base = mode === "hours" ? space.pricePerHour * hours : duration === "half" ? space.priceHalfDay : space.priceFullDay;
+  const qty = space.pricedPerGuest ? guests : 1;
   const total = base * qty;
   const lineLabel = `${qty}x Workspace Booking (${mode === "hours" ? `${hours} hr${hours === 1 ? "" : "s"}` : duration === "half" ? "Half Day" : "Full Day"})`;
   const dateObj = new Date(`${date}T00:00:00`);
@@ -90,31 +120,41 @@ function SpaceView({ unit }) {
     setModal("payment");
   };
 
-  const confirmPayment = () => {
-    const manual = unit.approval === "manual";
-    const n = Math.floor(1000 + Math.random() * 9000);
-    const b = {
-      id: manual ? `REQ-${n}-ALEX` : `FD-${n}-ALEX`,
-      status: manual ? "pending" : "confirmed",
-      unitId: unit.id, unitName: unit.name, kind: unit.kind, venue: v.name, area: v.area,
-      arrival: arrivalText, line: lineLabel, total, method,
-    };
-    bookingActions.add(b);
-    notifyActions.add(manual
-      ? { kind: "booking", tone: "sand", icon: "bi-clipboard-check", title: `Booking request sent: ${unit.name}`, body: `You requested ${unit.name} (${fmtEGP(total)} EGP) for ${arrivalText}. Host ${unit.host.name} will review and confirm shortly.`, actions: [{ label: "View Request", to: "/bookings", soft: true, arrow: true }] }
-      : { kind: "booking", tone: "green", icon: "bi-check-circle", highlight: true, title: `Your booking is confirmed: ${v.name}`, body: `Your Workspace Booking (#${b.id}) for ${arrivalText} in ${v.area}, Alexandria is confirmed. Your Fast-Track QR pass is active.`, actions: [{ label: "View Pass & QR", to: "/bookings", primary: true, icon: "bi-qr-code-scan" }] });
-    setModal(manual ? "pending" : "confirmed");
+  const [busy, setBusy] = useState(false);
+
+  const confirmPayment = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const payload = mode === "hours"
+        ? { spaceId: space.id, date, mode, from, to, guests, paymentMethod: method }
+        : { spaceId: space.id, date, mode, duration, checkIn, guests, paymentMethod: method };
+      const b = await bookingActions.create(payload);
+      setModal(b.status === "pending" ? "pending" : "confirmed");
+    } catch (e) {
+      setModal(null);
+      setError(errorMessage(e)); // e.g. slot taken, or already booked
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const cancelBooking = () => {
-    if (!booking) return;
-    bookingActions.update(booking.id, { status: "canceled" });
-    notifyActions.add({ kind: "booking", tone: "red", icon: "bi-calendar-x", title: `Booking canceled: ${v.name}`, body: `You canceled ${booking.unitName} for ${booking.arrival}. ${booking.status === "pending" ? "The payment authorization was released." : `A full ${fmtEGP(booking.total)} EGP refund will be issued to your original payment method.`}`, actions: [{ label: "Book Another Space", to: "/explore", outline: true, arrow: true }] });
-    setModal(null);
-    setToast(booking.status === "pending" ? "Request canceled." : "Booking canceled.");
+  const cancelBooking = async () => {
+    if (!booking || busy) return;
+    setBusy(true);
+    const wasPending = booking.status === "pending";
+    try {
+      await bookingActions.cancel(booking.id);
+      setModal(null);
+      setToast(wasPending ? "Request canceled." : "Booking canceled.");
+    } catch (e) {
+      setToast(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const cartItems = MENU.flatMap((c) => c.items).filter((i) => cart[i.id]);
+  const cartItems = menu.flatMap((c) => c.items).filter((i) => cart[i.id]);
   const cartCount = cartItems.reduce((s, i) => s + cart[i.id], 0);
   const cartTotal = cartItems.reduce((s, i) => s + cart[i.id] * i.price, 0);
 
@@ -124,22 +164,22 @@ function SpaceView({ unit }) {
       <main className="fs-container fs-detail">
         <div className="fs-crumbs">
           <Link to="/explore" className="fs-back-dark"><i className="bi bi-arrow-left" /> Back to {v.name}</Link>
-          <span className="fs-chip-outline"><i className="bi bi-buildings" /> {v.name} · {unit.kind.split(" · ")[0]}</span>
+          <span className="fs-chip-outline"><i className="bi bi-buildings" /> {v.name} · {space.type}</span>
         </div>
 
         <div className="fs-gallery">
-          <div className="fs-gallery-main" style={{ backgroundImage: `url(${unit.main})` }}>
-            <span className="fs-avail"><i className="bi bi-circle-fill" /> Available Today · 14 Desks Open</span>
+          <div className="fs-gallery-main" style={{ backgroundImage: `url(${space.photos[0]})` }}>
+            <span className="fs-avail"><i className="bi bi-circle-fill" /> Available Today</span>
           </div>
-          {unit.gallery.map((g) => <div key={g} className="fs-gallery-side" style={{ backgroundImage: `url(${g})` }} />)}
+          {space.photos.slice(1, 4).map((g) => <div key={g} className="fs-gallery-side" style={{ backgroundImage: `url(${g})` }} />)}
         </div>
 
         <div className="fs-detail-grid">
           <div className="fs-detail-main">
             <div className="fs-detail-title">
               <div>
-                <span className="fs-kind">{unit.kind}</span>
-                <h1>{unit.name}</h1>
+                <span className="fs-kind">{kindOf(space)}</span>
+                <h1>{space.name}</h1>
               </div>
               <div className="fs-detail-btns">
                 <button type="button" className="fs-btn-green" onClick={() => setModal("directions")}><i className="bi bi-map" /> Map View</button>
@@ -147,46 +187,45 @@ function SpaceView({ unit }) {
               </div>
             </div>
             <div className="fs-meta">
-              <span><i className="bi bi-star-fill gold" /> {unit.rating} ({unit.reviews} reviews)</span>
+              <span><i className="bi bi-star-fill gold" /> {v.rating} ({v.reviewCount} reviews)</span>
               <span><i className="bi bi-geo-alt" /> {v.name}, {v.area}</span>
               <span><i className="bi bi-clock" /> Open daily · {String(open).padStart(2, "0")}:00 – {close}:00</span>
             </div>
-            <p className="fs-desc">{unit.desc}</p>
+            <p className="fs-desc">{space.description}</p>
 
             <div className="fs-info-card">
               <span className="fs-info-thumb" style={{ backgroundImage: `url(${v.photo})` }} />
-              <div><small>PART OF WORKSPACE</small><strong>{v.name}</strong><span>{v.address} · {v.rating} ({v.reviews} reviews) · {v.spaces} bookable spaces</span></div>
+              <div><small>PART OF WORKSPACE</small><strong>{v.name}</strong><span>{v.address} · {v.rating} ({v.reviewCount} reviews) · {v.spaceCount} bookable {v.spaceCount === 1 ? "space" : "spaces"}</span></div>
               <Link to="/explore" className="fs-btn-outline sm">View workspace <i className="bi bi-arrow-right" /></Link>
             </div>
 
             <div className="fs-info-card">
-              <span className="fs-initials">{unit.host.initials}</span>
-              <div><strong>Managed by {unit.host.name}</strong><span>{unit.host.role} · {unit.host.response} · Avg response: {unit.host.avg}</span></div>
+              <span className="fs-initials">{initialsOf(v.host)}</span>
+              <div><strong>Managed by {v.host}</strong><span>Community Host · {v.name}</span></div>
               <button type="button" className="fs-btn-dark sm" onClick={() => requireLogin() && setModal("message")}>Message Host</button>
             </div>
 
             <div className="fs-info-card">
               <span className="fs-icon-circle"><i className="bi bi-clock" /></span>
-              <div><strong>Opening Hours <span className="fs-open-pill"><i className="bi bi-circle-fill" /> Open now</span></strong><span>{unit.hours.text}</span></div>
-              <span className="fs-chip-sand"><i className="bi bi-key" /> {unit.access}</span>
+              <div><strong>Opening Hours <span className="fs-open-pill"><i className="bi bi-circle-fill" /> Open now</span></strong><span>Every day: {hourLabel(open)} – {hourLabel(close)}</span></div>
             </div>
 
             <h2 className="fs-h3">Included Amenities</h2>
             <div className="fs-amenities">
-              {unit.amenities.map((a) => <div key={a.title}><i className={`bi ${a.icon}`} /><strong>{a.title}</strong><span>{a.text}</span></div>)}
+              {v.amenities.map((name) => { const info = AMENITY_INFO[name] ?? { icon: "bi-check2-circle", text: "" }; return <div key={name}><i className={`bi ${info.icon}`} /><strong>{name}</strong><span>{info.text}</span></div>; })}
             </div>
 
             <section className="fs-reviews">
               <div className="fs-reviews-head">
                 <div><span className="fs-trust">DUAL TRUST SYSTEM</span> <small className="fs-muted">Independent Verified Ratings</small><h2>Community &amp; Verified Reviews</h2></div>
-                <div className="fs-reviews-score"><strong>{unit.rating}</strong>/5.0<small>100% Host-Verified Stays</small><span className="fs-shield"><i className="bi bi-shield-check" /></span></div>
+                <div className="fs-reviews-score"><strong>{v.rating}</strong>/5.0<small>100% Host-Verified Stays</small><span className="fs-shield"><i className="bi bi-shield-check" /></span></div>
               </div>
               <div className="fs-reviews-cols">
                 <div className="fs-review-box">
                   <h3><b className="fs-g">G</b> Google Place Rating</h3>
-                  <p className="fs-big">{unit.rating === "4.8" ? "4.9" : unit.rating} <span className="fs-stars">★★★★★</span> <small>({unit.reviews === 120 ? 227 : unit.reviews} reviews)</small></p>
+                  <p className="fs-big">{v.rating} <span className="fs-stars">★★★★★</span> <small>({v.reviewCount} reviews)</small></p>
                   <blockquote>"Hands down the best work vibe in Alexandria. Reliable Wi-Fi during video sprint calls, polite staff, and an unbelievable Mediterranean sea view."</blockquote>
-                  <a className="fs-btn-outline block" href={mapsLink(unit.coords).replace("/dir/", "/search/").replace("destination=", "query=")} target="_blank" rel="noreferrer">Verify on Google Maps <i className="bi bi-box-arrow-up-right" /></a>
+                  <a className="fs-btn-outline block" href={mapsLink(v.location).replace("/dir/", "/search/").replace("destination=", "query=")} target="_blank" rel="noreferrer">Verify on Google Maps <i className="bi bi-box-arrow-up-right" /></a>
                 </div>
                 <div className="fs-review-box">
                   <h3>FlashDesk Verified Desk Score</h3>
@@ -209,14 +248,14 @@ function SpaceView({ unit }) {
               ))}
             </section>
 
-            {user && (
+            {user && pastVisits.length > 0 && (
               <section className="fs-visits">
                 <h2 className="fs-h3">Your recent visits</h2>
-                {PAST_VISITS.map((p) => (
-                  <article key={p.name} className="fs-visit">
-                    {p.photo ? <span className="fs-info-thumb" style={{ backgroundImage: `url(${p.photo})` }} /> : <span className="fs-info-thumb blank" />}
-                    <div><strong>{p.name}</strong><small>{p.meta}</small><small className="fs-yourrev"><b>Your Review:</b> <span className="gold">★★★★★</span> "{p.review}"</small></div>
-                    <div className="fs-visit-right"><span><strong>{p.price} EGP</strong> <small>/day</small></span><Link to={`/spaces/${p.unit}`} className="fs-btn-outline sm">View details</Link></div>
+                {pastVisits.slice(0, 5).map((p) => (
+                  <article key={p.id} className="fs-visit">
+                    <span className="fs-info-thumb blank" />
+                    <div><strong>{p.venue.name}</strong><small>Visited {p.date} · {p.space.name} · #{p.id}</small></div>
+                    <div className="fs-visit-right"><span><strong>{fmtEGP(p.total)} EGP</strong></span><Link to={`/spaces/${p.space.id}`} className="fs-btn-outline sm">View details</Link></div>
                   </article>
                 ))}
               </section>
@@ -231,10 +270,10 @@ function SpaceView({ unit }) {
                   <span className="fs-pending-icon"><i className="bi bi-hourglass-split" /></span>
                   <div><strong>Pending Approval <span className="fs-tag yellow">AWAITING REVIEW</span></strong><small>#{booking.id}</small></div>
                 </div>
-                <div className="fs-locked"><i className="bi bi-lock" /><strong>QR Pass Locked</strong><span>Your turnstile QR pass unlocks automatically once {unit.host.name} accepts (avg. {unit.host.avg}).</span></div>
+                <div className="fs-locked"><i className="bi bi-lock" /><strong>QR Pass Locked</strong><span>Your turnstile QR pass unlocks automatically once {v.host} accepts.</span></div>
                 <div className="fs-lines">
-                  <div><span>{booking.line}</span><b>{fmtEGP(booking.total)} EGP</b></div>
-                  <div><span>Requested Arrival</span><b>{booking.arrival}</b></div>
+                  <div><span>{bookingLine(booking)}</span><b>{fmtEGP(booking.total)} EGP</b></div>
+                  <div><span>Requested Arrival</span><b>{arrivalOf(booking.date, booking.startHour)}</b></div>
                   <div><span>Payment Status</span><b>Hold Only</b></div>
                 </div>
                 <div className="fs-total"><span>Authorized Hold</span><strong>{fmtEGP(booking.total)} EGP</strong></div>
@@ -249,8 +288,8 @@ function SpaceView({ unit }) {
                   <div><strong>Booking confirmed</strong><small>#{booking.id}</small></div>
                 </div>
                 <div className="fs-lines">
-                  <div><span>{booking.line}</span><b>{fmtEGP(booking.total)} EGP</b></div>
-                  <div><span>Arrival</span><b>{booking.arrival}</b></div>
+                  <div><span>{bookingLine(booking)}</span><b>{fmtEGP(booking.total)} EGP</b></div>
+                  <div><span>Arrival</span><b>{arrivalOf(booking.date, booking.startHour)}</b></div>
                 </div>
                 <button type="button" className="fs-btn-dark block" onClick={() => setModal("confirmed")}><i className="bi bi-qr-code" /> View QR Pass</button>
                 <button type="button" className="fs-btn-outline block" onClick={() => setModal("menu")}><i className="bi bi-cup-hot" /> Order Café &amp; Snacks</button>
@@ -258,12 +297,12 @@ function SpaceView({ unit }) {
             ) : (
               <>
                 <small className="fs-muted">Starting from</small>
-                <p className="fs-from"><strong>{unit.hourly} EGP</strong> <span>/ hour</span></p>
+                <p className="fs-from"><strong>{space.pricePerHour} EGP</strong> <span>/ hour</span></p>
 
                 <label className="fs-w-label" htmlFor="arrival">Date of Arrival</label>
                 <div className="fs-w-input"><i className="bi bi-calendar3" /><input id="arrival" type="date" min={toISODate(today)} value={date} onChange={(e) => setDate(e.target.value)} /></div>
 
-                <div className="fs-w-row"><span className="fs-w-label">Booking</span><span className="fs-w-hint">{mode === "day" ? "Day rate" : `${unit.hourly} EGP / hr`}</span></div>
+                <div className="fs-w-row"><span className="fs-w-label">Booking</span><span className="fs-w-hint">{mode === "day" ? "Day rate" : `${space.pricePerHour} EGP / hr`}</span></div>
                 <div className="fs-seg" role="group" aria-label="Booking type">
                   <button type="button" className={mode === "hours" ? "on" : ""} aria-pressed={mode === "hours"} onClick={() => setMode("hours")}>By Hours</button>
                   <button type="button" className={mode === "day" ? "on" : ""} aria-pressed={mode === "day"} onClick={() => setMode("day")}>Full Day</button>
@@ -273,7 +312,7 @@ function SpaceView({ unit }) {
                   <>
                     <span className="fs-w-label">Duration</span>
                     <div className="fs-duration">
-                      {[["half", "Half Day", "Up to 4 hrs", unit.half], ["full", "Full Day", `${hourLabel(open).replace(":00", "")} – ${hourLabel(close).replace(":00", "")}`, unit.full]].map(([k, t, s, p]) => (
+                      {[["half", "Half Day", "Up to 4 hrs", space.priceHalfDay], ["full", "Full Day", `${hourLabel(open).replace(":00", "")} – ${hourLabel(close).replace(":00", "")}`, space.priceFullDay]].map(([k, t, s, p]) => (
                         <label key={k} className={duration === k ? "on" : ""}>
                           <input type="radio" name="duration" checked={duration === k} onChange={() => setDuration(k)} />
                           <span className="fs-dot-radio" aria-hidden="true" />
@@ -307,11 +346,11 @@ function SpaceView({ unit }) {
                 <div className="fs-total"><span>Total Due</span><strong>{fmtEGP(total)} EGP</strong></div>
                 {error && <p className="fs-w-error" role="alert">{error}</p>}
                 <button type="button" className="fs-btn-dark block lg" onClick={startBooking}>
-                  {unit.approval === "manual" ? "Request to Book" : "Continue to Secure Booking"} <i className="bi bi-arrow-right" />
+                  {space.requiresApproval ? "Request to Book" : "Continue to Secure Booking"} <i className="bi bi-arrow-right" />
                 </button>
                 <ul className="fs-w-notes">
                   <li><i className="bi bi-calendar-check" /> Free cancellation up to 2 hours before arrival</li>
-                  <li><i className="bi bi-shield-check" /> {unit.approval === "manual" ? `Host reviews your request (avg. ${unit.host.avg})` : "Instant Confirmation & Digital Door Pass"}</li>
+                  <li><i className="bi bi-shield-check" /> {space.requiresApproval ? "Host reviews your request" : "Instant Confirmation & Digital Door Pass"}</li>
                 </ul>
               </>
             )}
@@ -324,54 +363,60 @@ function SpaceView({ unit }) {
 
       {/* ---------------- modals ---------------- */}
       {modal === "menu" && (
-        <MenuModal v={v} cart={cart} setCart={setCart} count={cartCount} total={cartTotal}
+        <MenuModal menu={menu} v={v} cart={cart} setCart={setCart} count={cartCount} total={cartTotal}
           onClose={() => setModal(null)} onReview={() => { if (requireLogin()) setModal("order"); }} />
       )}
       {modal === "order" && (
         <OrderModal items={cartItems} cart={cart} v={v} total={cartTotal}
           onClose={() => setModal(null)} onBack={() => setModal("menu")}
-          onPlace={(desk) => {
-            notifyActions.add({ kind: "booking", tone: "yellow", icon: "bi-cup-hot", title: `Café order placed: ${v.name}`, body: `${cartCount} item${cartCount === 1 ? "" : "s"} (${fmtEGP(cartTotal)} EGP) on its way to ${desk} in about 10 mins.`, actions: [] });
-            setCart({}); setModal(null); setToast(`Order placed — arriving at ${desk} in ~10 mins.`);
+          onPlace={async (desk, notes) => {
+            try {
+              await placeCafeOrder(space.id, { deliverTo: desk, items: cartItems.map((i) => ({ itemId: i.id, qty: cart[i.id], ...(notes[i.id]?.trim() ? { note: notes[i.id].trim() } : {}) })) });
+              loadNotificationsNow();
+              setCart({}); setModal(null); setToast(`Order placed — arriving at ${desk} in ~10 mins.`);
+            } catch (e) { setToast(errorMessage(e)); }
           }} />
       )}
-      {modal === "directions" && <DirectionsModal unit={unit} onClose={() => setModal(null)} />}
+      {modal === "directions" && <DirectionsModal space={space} onClose={() => setModal(null)} />}
       {modal === "message" && (
-        <MessageModal unit={unit} arrival={arrivalText}
+        <MessageModal space={space} arrival={arrivalText}
           onClose={() => setModal(null)}
-          onSend={() => { setModal(null); setToast(`Message sent to ${unit.host.name}.`); }} />
+          onSend={async (text) => {
+            try { await sendHostMessage(space.id, { text }); setModal(null); setToast(`Message sent to ${v.host}.`); }
+            catch (e) { setToast(errorMessage(e)); }
+          }} />
       )}
       {modal === "payment" && (
-        <Modal title="Complete Your Booking" subtitle={`${unit.name}, ${v.name}, ${v.area}`} icon="bi-shield-check" onClose={() => setModal(null)}
+        <Modal title="Complete Your Booking" subtitle={`${space.name}, ${v.name}, ${v.area}`} icon="bi-shield-check" onClose={() => setModal(null)}
           footer={<>
             <div className="fs-lines big"><div><span>{lineLabel}</span><b>{fmtEGP(total)} EGP</b></div><div><span>Deskside Order</span><b>0 EGP</b></div></div>
             <div className="fs-total"><span>Total Due</span><strong>{fmtEGP(total)} EGP</strong></div>
-            <button type="button" className="fs-btn-dark block lg" onClick={confirmPayment}>
-              {unit.approval === "manual" ? `Send Request · Hold ${fmtEGP(total)} EGP` : `Confirm & Pay ${fmtEGP(total)} EGP`} <i className="bi bi-arrow-right" />
+            <button type="button" className="fs-btn-dark block lg" onClick={confirmPayment} disabled={busy}>
+              {space.requiresApproval ? `Send Request · Hold ${fmtEGP(total)} EGP` : `Confirm & Pay ${fmtEGP(total)} EGP`} <i className="bi bi-arrow-right" />
             </button>
             <p className="fs-demo-note">Demo checkout: no payment is processed.</p>
           </>}>
-          <div className="fs-sum-box"><div><small>{unit.kind} · {v.name}</small><strong>{unit.name}</strong><span>{lineLabel.replace(/\s\(.*\)/, "")} · {arrivalText}</span></div><b>{fmtEGP(total)} EGP</b></div>
+          <div className="fs-sum-box"><div><small>{kindOf(space)} · {v.name}</small><strong>{space.name}</strong><span>{lineLabel.replace(/\s\(.*\)/, "")} · {arrivalText}</span></div><b>{fmtEGP(total)} EGP</b></div>
           <h3 className="fs-h4">Choose Payment Method</h3>
           <PayMethods value={method} onChange={setMethod} options={["card", "instapay", "desk"]} />
         </Modal>
       )}
       {modal === "confirmed" && booking?.status === "confirmed" && (
-        <ConfirmedModal booking={booking} unit={unit} onClose={() => setModal(null)} onCancel={cancelBooking} />
+        <ConfirmedModal booking={booking} space={space} onClose={() => setModal(null)} onCancel={cancelBooking} />
       )}
       {modal === "pending" && booking?.status === "pending" && (
-        <Modal title="Pending Host Approval" badge={{ text: "AWAITING REVIEW", tone: "yellow" }} subtitle={`${unit.name} at ${v.name} · Host: ${unit.host.name}`} icon="bi-hourglass-split" iconTone="yellow" onClose={() => setModal(null)}
+        <Modal title="Pending Host Approval" badge={{ text: "AWAITING REVIEW", tone: "yellow" }} subtitle={`${space.name} at ${v.name} · Host: ${v.host}`} icon="bi-hourglass-split" iconTone="yellow" onClose={() => setModal(null)}
           footer={<>
             <button type="button" className="fs-btn-dark block lg" onClick={() => navigate("/bookings")}>View My Bookings <i className="bi bi-arrow-right" /></button>
             <CancelButton label="Cancel Request" onConfirm={cancelBooking} />
           </>}>
-          <div className="fs-locked big"><span className="fs-pending-icon"><i className="bi bi-clock" /></span><strong>Your QR pass is locked until host approval</strong><span>{unit.host.name} typically responds within {unit.host.avg}. Your payment is authorized only and will not be captured until your booking is accepted.</span><code>Request ID #{booking.id}</code></div>
+          <div className="fs-locked big"><span className="fs-pending-icon"><i className="bi bi-clock" /></span><strong>Your QR pass is locked until host approval</strong><span>{v.host} will review your request. Your payment is authorized only and will not be captured until your booking is accepted.</span><code>Request ID #{booking.id}</code></div>
           <div className="fs-lines box">
             <div><span>Workspace</span><b>{v.name} · {v.area}</b></div>
-            <div><span>Space</span><b>{unit.name} ({unit.kind.split(" · ")[0]})</b></div>
-            <div><span>Workspace Pass</span><b>{booking.line.replace(/\s\(.*\)/, "")} · {fmtEGP(booking.total)} EGP</b></div>
-            <div><span>Arrival</span><b>{booking.arrival}</b></div>
-            <div className="fs-total flat"><span>Authorized ({METHODS[booking.method].short.split(" ")[0]})</span><strong>{fmtEGP(booking.total)} EGP</strong></div>
+            <div><span>Space</span><b>{space.name} ({space.type})</b></div>
+            <div><span>Workspace Pass</span><b>{bookingLine(booking).replace(/\s\(.*\)/, "")} · {fmtEGP(booking.total)} EGP</b></div>
+            <div><span>Arrival</span><b>{arrivalOf(booking.date, booking.startHour)}</b></div>
+            <div className="fs-total flat"><span>Authorized ({METHODS[booking.paymentMethod].short.split(" ")[0]})</span><strong>{fmtEGP(booking.total)} EGP</strong></div>
           </div>
         </Modal>
       )}
@@ -408,9 +453,9 @@ function PayMethods({ value, onChange, options, extra }) {
   );
 }
 
-function ConfirmedModal({ booking, unit, onClose, onCancel }) {
+function ConfirmedModal({ booking, space, onClose, onCancel }) {
   const wrap = useRef(null);
-  const v = unit.venue;
+  const v = space.venue;
   const save = () => {
     const svg = wrap.current?.querySelector("svg");
     if (!svg) return;
@@ -421,36 +466,37 @@ function ConfirmedModal({ booking, unit, onClose, onCancel }) {
     setTimeout(() => URL.revokeObjectURL(url), 500);
   };
   return (
-    <Modal title="Booking Confirmed" badge={{ text: "INSTANT PASS", tone: "green" }} subtitle={`${unit.name} at ${v.name} · ${v.area}`} icon="bi-check-lg" iconTone="green" onClose={onClose}
+    <Modal title="Booking Confirmed" badge={{ text: "INSTANT PASS", tone: "green" }} subtitle={`${space.name} at ${v.name} · ${v.area}`} icon="bi-check-lg" iconTone="green" onClose={onClose}
       footer={<>
         <button type="button" className="fs-btn-dark block lg" onClick={save}><i className="bi bi-qr-code" /> Save QR Pass</button>
         <CancelButton label="Cancel Booking" onConfirm={onCancel} />
       </>}>
       <div className="fs-qr-box" ref={wrap}>
-        <div className="fs-qr"><QrCode value={`FLASHDESK|${booking.id}|${unit.id}|${booking.arrival}`} size={150} /></div>
+        <div className="fs-qr"><QrCode value={`FLASHDESK|${booking.id}|${space.id}|${arrivalOf(booking.date, booking.startHour)}`} size={150} /></div>
         <strong>PASS #{booking.id}</strong>
         <span>Scan at the {v.area} turnstile for instant access</span>
       </div>
       <div className="fs-lines box">
         <div><span>Workspace</span><b>{v.name} · {v.area}</b></div>
-        <div><span>Space</span><b>{unit.name} ({unit.kind.split(" · ")[0]})</b></div>
-        <div><span>Workspace Pass</span><b>{booking.line.replace(/\s\(.*\)/, "")} · {fmtEGP(booking.total)} EGP</b></div>
-        <div><span>Arrival</span><b>{booking.arrival}</b></div>
-        <div className="fs-total flat"><span>Total Paid ({METHODS[booking.method].short})</span><strong>{fmtEGP(booking.total)} EGP</strong></div>
+        <div><span>Space</span><b>{space.name} ({space.type})</b></div>
+        <div><span>Workspace Pass</span><b>{bookingLine(booking).replace(/\s\(.*\)/, "")} · {fmtEGP(booking.total)} EGP</b></div>
+        <div><span>Arrival</span><b>{arrivalOf(booking.date, booking.startHour)}</b></div>
+        <div className="fs-total flat"><span>Total Paid ({METHODS[booking.paymentMethod].short})</span><strong>{fmtEGP(booking.total)} EGP</strong></div>
       </div>
     </Modal>
   );
 }
 
-function MenuModal({ v, cart, setCart, count, total, onClose, onReview }) {
+function MenuModal({ menu, v, cart, setCart, count, total, onClose, onReview }) {
   const [cat, setCat] = useState("All Items");
-  const cats = ["All Items", ...MENU.map((c) => c.cat)];
+  const cats = ["All Items", ...menu.map((c) => c.cat)];
   const add = (id, d) => setCart((c) => { const q = (c[id] || 0) + d; const n = { ...c }; if (q <= 0) delete n[id]; else n[id] = q; return n; });
   return (
     <Modal title={`${v.name} — Espresso Bar Menu`} subtitle={`${v.area}, Alexandria · All prices in EGP`} icon="bi-cup-hot" size="lg" onClose={onClose}
       footer={count > 0 && <button type="button" className="fs-btn-dark block lg" onClick={onReview}><i className="bi bi-bag" /> Review order · {count} item{count === 1 ? "" : "s"} · {fmtEGP(total)} EGP</button>}>
       <div className="fs-cat-pills" role="tablist">{cats.map((c) => <button key={c} type="button" role="tab" aria-selected={cat === c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c}</button>)}</div>
-      {MENU.filter((c) => cat === "All Items" || c.cat === cat).map((c) => (
+      {menu.length === 0 && <p className="fs-muted">Loading menu…</p>}
+      {menu.filter((c) => cat === "All Items" || c.cat === cat).map((c) => (
         <section key={c.cat} className="fs-menu-sec">
           <h3>{c.cat} <small>{c.items.length} items</small></h3>
           <div className="fs-menu-grid">
@@ -485,7 +531,7 @@ function OrderModal({ items, cart, v, total, onClose, onBack, onPlace }) {
         <div className="fs-total"><span>Total Due</span><strong>{fmtEGP(total)} EGP</strong></div>
         <div className="fs-two-btns">
           <button type="button" className="fs-btn-outline" onClick={onBack}>Back</button>
-          <button type="button" className="fs-btn-dark grow" disabled={!desk.trim() || items.length === 0} onClick={() => onPlace(desk.trim())}>Confirm &amp; Place Order · {fmtEGP(total)} EGP <i className="bi bi-arrow-right" /></button>
+          <button type="button" className="fs-btn-dark grow" disabled={!desk.trim() || items.length === 0} onClick={() => onPlace(desk.trim(), notes)}>Confirm &amp; Place Order · {fmtEGP(total)} EGP <i className="bi bi-arrow-right" /></button>
         </div>
         <p className="fs-demo-note">Demo checkout: no payment is processed.</p>
       </>}>
@@ -505,14 +551,14 @@ function OrderModal({ items, cart, v, total, onClose, onBack, onPlace }) {
   );
 }
 
-function DirectionsModal({ unit, onClose }) {
-  const v = unit.venue;
+function DirectionsModal({ space, onClose }) {
+  const v = space.venue;
   return (
-    <Modal title={`${v.name} — Location & Directions`} subtitle={`${unit.addressLine} · ${unit.coords[0]}° N, ${unit.coords[1]}° E`} icon="bi-map" iconTone="green" size="lg" onClose={onClose}>
-      <RadarMap height={230} labels={false} pins={[{ id: "here", label: `${v.name} · ${unit.full} EGP`, x: 46, y: 48 }]} selectedId="here" />
+    <Modal title={`${v.name} — Location & Directions`} subtitle={`${v.address}, Alexandria · ${v.location.lat}° N, ${v.location.lng}° E`} icon="bi-map" iconTone="green" size="lg" onClose={onClose}>
+      <RadarMap height={230} labels={false} pins={[{ id: "here", label: `${v.name} · ${space.priceFullDay} EGP`, x: 46, y: 48 }]} selectedId="here" />
       <div className="fs-dir-card">
-        <div><strong>{v.name} · {v.area}</strong><small>{unit.addressLine} · Open 24/7</small></div>
-        <a className="fs-btn-dark sm" href={mapsLink(unit.coords)} target="_blank" rel="noreferrer"><i className="bi bi-signpost-split" /> Get Directions</a>
+        <div><strong>{v.name} · {v.area}</strong><small>{v.address}, Alexandria</small></div>
+        <a className="fs-btn-dark sm" href={mapsLink(v.location)} target="_blank" rel="noreferrer"><i className="bi bi-signpost-split" /> Get Directions</a>
       </div>
       <div className="fs-transit">{TRANSIT.map((t) => <div key={t.name}><i className={`bi ${t.icon}`} /><span><strong>{t.name}</strong><small>{t.text}</small></span></div>)}</div>
       <p className="fs-demo-note left">Map is an illustration; “Get Directions” opens Google Maps. Coordinates are approximate.</p>
@@ -521,23 +567,24 @@ function DirectionsModal({ unit, onClose }) {
 }
 
 const TOPICS = ["Quiet Call Booth", "External Monitors", "Team Seating", "Early Check-in"];
-function MessageModal({ unit, arrival, onClose, onSend }) {
+function MessageModal({ space, arrival, onClose, onSend }) {
+  const v = space.venue;
   const [text, setText] = useState("");
-  return (
-    <Modal title={`Message ${unit.host.name}`} badge={{ text: `AVG · ${unit.host.avg.toUpperCase()}`, tone: "green" }} subtitle={`${unit.host.role.split(" &")[0]} · ${unit.venue.name}, ${unit.venue.area}`} icon="bi-chat-text" onClose={onClose}
+    return (
+    <Modal title={`Message ${v.host}`} subtitle={`Community Host · ${v.name}, ${v.area}`} icon="bi-chat-text" onClose={onClose}
       footer={<>
-        <button type="button" className="fs-btn-dark block lg" disabled={!text.trim()} onClick={onSend}><i className="bi bi-send" /> Send Message</button>
+        <button type="button" className="fs-btn-dark block lg" disabled={!text.trim()} onClick={() => onSend(text.trim())}><i className="bi bi-send" /> Send Message</button>
         <button type="button" className="fs-btn-outline block" onClick={onClose}>Cancel</button>
       </>}>
       <div className="fs-inquiry">
-        <div className="fs-inquiry-top"><span><i className="bi bi-calendar3" /> Inquiry for: Workspace Booking · {arrival.split(" · ")[0]}</span><b>{unit.host.response.replace(" rate", " Response Rate").replace("response", "Response")}</b></div>
-        <p><span className="fs-initials sm">{unit.host.initials}</span> "Hi! I'm {unit.host.name.split(" ")[0]} at {unit.venue.name}. Feel free to ask about quiet call booths, monitor availability, or group seating before you book."</p>
+        <div className="fs-inquiry-top"><span><i className="bi bi-calendar3" /> Inquiry for: Workspace Booking · {arrival.split(" · ")[0]}</span></div>
+        <p><span className="fs-initials sm">{initialsOf(v.host)}</span> "Hi! I'm {v.host.split(" ")[0]} at {v.name}. Feel free to ask about quiet call booths, monitor availability, or group seating before you book."</p>
       </div>
       <small className="fs-muted">Quick topics</small>
-      <div className="fs-topics">{TOPICS.map((t) => <button key={t} type="button" onClick={() => setText((x) => (x ? `${x} ${t}?` : `Hi, ${t.toLowerCase()}?`).slice(0, 500))}>{t}</button>)}</div>
+      <div className="fs-topics">{TOPICS.map((t) => <button key={t} type="button" onClick={() => { setText((x) => (x ? `${x} ${t}?` : `Hi, ${t.toLowerCase()}?`).slice(0, 500)); }}>{t}</button>)}</div>
       <label className="fs-msg-label" htmlFor="msg"><span>Your Message</span><small>{text.length} / 500</small></label>
-      <textarea id="msg" className="fs-textarea" rows={4} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={`Write your question to ${unit.host.name}…`} />
-      <p className="fs-demo-note left">Demo: messages are not delivered yet (no messaging service is connected).</p>
+      <textarea id="msg" className="fs-textarea" rows={4} maxLength={500} value={text} onChange={(e) => setText(e.target.value)} placeholder={`Write your question to ${v.host}…`} />
+      <p className="fs-demo-note left">Your message is saved with your account. Hosts can't read or reply in the app yet.</p>
     </Modal>
   );
 }

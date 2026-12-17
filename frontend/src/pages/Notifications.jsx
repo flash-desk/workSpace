@@ -4,6 +4,13 @@ import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
 import { notifyActions, timeAgo, unreadCount, useNotifications } from "../lib/store";
 
+// How each notification type looks. The server only stores the type; icon, colour, tab and buttons live here.
+const STYLE = {
+  booking_confirmed: { kind: "booking", icon: "bi-check-circle", tone: "green", highlight: true, actions: [{ label: "View Pass & QR", to: "/bookings", primary: true, icon: "bi-qr-code-scan" }] },
+  booking_requested: { kind: "booking", icon: "bi-clipboard-check", tone: "sand", actions: [{ label: "View Request", to: "/bookings", soft: true, arrow: true }] },
+  booking_canceled: { kind: "booking", icon: "bi-calendar-x", tone: "red", actions: [{ label: "Book Another Space", to: "/explore", outline: true, arrow: true }] },
+  order_placed: { kind: "booking", icon: "bi-cup-hot", tone: "yellow", actions: [] },
+};
 const TABS = [["all", "All"], ["booking", "Bookings"], ["feedback", "Feedback"], ["reward", "Rewards"]];
 const PAGE = 10;
 
@@ -13,8 +20,9 @@ export default function Notifications() {
   const [shown, setShown] = useState(PAGE);
   const [armed, setArmed] = useState(false);
 
-  const count = (k) => (k === "all" ? list.length : list.filter((n) => n.kind === k).length);
-  const filtered = list.filter((n) => tab === "all" || n.kind === tab);
+  const kindOf = (n) => STYLE[n.type]?.kind;
+  const count = (k) => (k === "all" ? list.length : list.filter((n) => kindOf(n) === k).length);
+  const filtered = list.filter((n) => tab === "all" || kindOf(n) === tab);
   const visible = filtered.slice(0, shown);
   const unread = unreadCount(list);
 
@@ -50,17 +58,16 @@ export default function Notifications() {
               <i className="bi bi-bell-slash" />
               <strong>{list.length ? "Nothing in this tab" : "You're all caught up"}</strong>
               <span>{list.length ? "Try another filter." : "New booking updates and rewards will show up here."}</span>
-              {!list.length && <button type="button" className="fs-link-btn" onClick={notifyActions.reset}>Restore sample notifications</button>}
             </div>
-          ) : visible.map((n) => (
-            <article key={n.id} className={`fs-notif-item ${n.unread ? "unread" : ""} ${n.highlight ? "highlight" : ""}`} onClick={() => n.unread && notifyActions.markRead(n.id)}>
-              <span className={`fs-notif-icon ${n.tone}`}><i className={`bi ${n.icon}`} />{n.unread && <b className="fs-udot" aria-label="Unread" />}</span>
+          ) : visible.map((n) => { const st = STYLE[n.type] ?? STYLE.order_placed; const unreadItem = !n.isRead; return (
+            <article key={n.id} className={`fs-notif-item ${unreadItem ? "unread" : ""} ${st.highlight && unreadItem ? "highlight" : ""}`} onClick={() => unreadItem && notifyActions.markRead(n.id)}>
+              <span className={`fs-notif-icon ${st.tone}`}><i className={`bi ${st.icon}`} />{unreadItem && <b className="fs-udot" aria-label="Unread" />}</span>
               <div className="fs-notif-body">
                 <header><h3>{n.title}</h3><time>{timeAgo(n)}</time></header>
                 <p>{n.body}</p>
-                {n.actions?.length > 0 && (
+                {st.actions.length > 0 && (
                   <div className="fs-notif-btns">
-                    {n.actions.map((a) => {
+                    {st.actions.map((a) => {
                       const cls = `fs-na ${a.primary ? "primary" : a.outline ? "outline" : a.pillOutline ? "pill-outline" : a.soft ? "soft" : a.danger ? "danger" : "ghost"}`;
                       const inner = <>{a.icon && <i className={`bi ${a.icon}`} />} {a.label}{a.arrow && <i className="bi bi-arrow-right" />}{a.external && <i className="bi bi-arrow-up-right" />}</>;
                       if (a.dismiss || a.cancel) return <button key={a.label} type="button" className={cls} onClick={(e) => { e.stopPropagation(); notifyActions.remove(n.id); }}>{inner}</button>;
@@ -71,7 +78,7 @@ export default function Notifications() {
               </div>
               <button type="button" className="fs-trash" aria-label={`Delete notification: ${n.title}`} onClick={(e) => { e.stopPropagation(); notifyActions.remove(n.id); }}><i className="bi bi-trash3" /></button>
             </article>
-          ))}
+          ); })}
         </div>
 
         <div className="fs-notif-foot">
