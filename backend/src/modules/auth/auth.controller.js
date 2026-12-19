@@ -46,7 +46,7 @@ const register = catchAsync(async (req, res, next) => {
     return next(error);
   }
 
-  const { firstName, lastName, email, password, phone } = req.body;
+  const { firstName, lastName, email, password, phone, accountType } = req.body;
   if (!email || !password) {
     const error = AppError.create(
       "Email and Password are required",
@@ -104,7 +104,7 @@ const register = catchAsync(async (req, res, next) => {
     phone,
     avatarUrl,
     avatarPublicId,
-    role: userRoles.CUSTOMER,
+    role: accountType === "owner" ? userRoles.OWNER : userRoles.CUSTOMER,
     isEmailVerified: false,
   });
 
@@ -258,7 +258,7 @@ const login = catchAsync(async (req, res, next) => {
 });
 
 const googleLogin = catchAsync(async (req, res, next) => {
-  const { idToken } = req.body;
+  const { idToken, accountType } = req.body;
   if (!idToken) {
     return next(
       AppError.create("Google ID token is required", 400, httpStateText[400]),
@@ -321,7 +321,7 @@ const googleLogin = catchAsync(async (req, res, next) => {
       googleId,
       avatarUrl: picture || null,
       authProvider: "google",
-      role: userRoles.CUSTOMER,
+      role: accountType === "owner" ? userRoles.OWNER : userRoles.CUSTOMER,
       isEmailVerified: true,
       lastLoginAt: new Date(),
     });

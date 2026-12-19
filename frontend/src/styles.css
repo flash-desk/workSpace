@@ -11,6 +11,7 @@
   --fd-text: #151b2e;
   --fd-muted: #5d6478;
   --fd-yellow: #f6b50e;
+  --fd-nav-bg: transparent; /* login / sign-up top bar colour */
   --bs-body-font-family: "Titillium Web", system-ui, sans-serif;
   --bs-body-color: var(--fd-text);
   --bs-body-bg: var(--fd-bg);
@@ -35,6 +36,7 @@ h2,
   background: var(--fd-bg);
 }
 .fd-nav {
+  background: var(--fd-nav-bg);
   border-bottom: 1px solid rgba(21, 27, 46, 0.06);
 }
 .fd-nav-inner {

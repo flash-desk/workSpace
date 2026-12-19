@@ -17,5 +17,5 @@ export const resetPassword = (resetToken, newPassword) =>
     .post("/auth/reset-password", { resetToken, newPassword })
     .then((r) => r.data);
 export const getMe = () => api.get("/users/me").then((r) => r.data);
-export const googleLogin = (idToken) =>
-  api.post("/auth/google", { idToken }).then((r) => r.data);
+export const googleLogin = (idToken, accountType) =>
+  api.post("/auth/google", { idToken, accountType }).then((r) => r.data);

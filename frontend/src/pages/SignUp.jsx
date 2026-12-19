@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import GoogleButton from "../components/GoogleButton";
 import Divider from "../components/Divider";
@@ -10,6 +10,7 @@ import Spinner from "../components/Spinner";
 import { registerUser } from "../api/auth";
 import { errorMessage } from "../api/client";
 import { useAuth } from "../context/AuthContext";
+import { postLoginPath } from "../lib/ownerSetup";
 
 const COUNTRIES = [
   { code: "+20", flag: "🇪🇬", label: "EG" },
@@ -24,6 +25,8 @@ const LABELS = ["", "Weak password", "Fair password", "Strong password"];
 export default function SignUp() {
   const navigate = useNavigate();
   const { loginWithGoogle } = useAuth();
+  const [params] = useSearchParams();
+  const accountType = params.get("type") === "owner" ? "owner" : "customer";
   const [f, setF] = useState({ fullName: "", email: "", cc: "+20", phone: "", password: "", terms: false });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -50,6 +53,7 @@ export default function SignUp() {
         email: f.email.trim(),
         password: f.password,
         phone: f.phone.trim() ? `${f.cc}${f.phone.trim().replace(/^0+/, "")}` : undefined,
+        accountType,
       });
       navigate("/check-email", { state: { email: f.email.trim() } });
     } catch (err) {
@@ -61,15 +65,24 @@ export default function SignUp() {
 
   return (
     <AuthLayout>
-      <h1 className="fd-title">Create your account</h1>
-      <p className="fd-sub">Join and discover workspaces that fit the way you work.</p>
+      <h1 className="fd-title">{accountType === "owner" ? "Create your owner account" : "Create your account"}</h1>
+      <p className="fd-sub">
+        {accountType === "owner"
+          ? "Step 1 of 3 · Set up your login, then add your workspace details."
+          : "Join and discover workspaces that fit the way you work."}
+      </p>
+      <div className="fs-type-note">
+        <i className={`bi ${accountType === "owner" ? "bi-buildings" : "bi-person"}`} />
+        <span>{accountType === "owner" ? "Workspace & Space Owner" : "Coworker & Remote Professional"}</span>
+        <Link to={`/get-started?type=${accountType}`}>Change</Link>
+      </div>
 
 <GoogleButton
   onSuccess={async (idToken) => {
     setError("");
     try {
-      await loginWithGoogle(idToken);
-      navigate("/dashboard", { replace: true });
+      const u = await loginWithGoogle(idToken, accountType);
+      navigate(postLoginPath(u), { replace: true });
     } catch (err) {
       setError(errorMessage(err));
     }
