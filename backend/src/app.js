@@ -5,7 +5,7 @@ import notFound from "./middlewares/notFound.js";
 import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 import authRoutes from "./modules/auth/auth.routes.js"
 import userRoutes from "./modules/users/users.routes.js";
-
+import ownerWorkspaceRoutes from "./modules/owner/workspace/workspace.routes.js";
 
 const app = express();
 app.use(
@@ -23,6 +23,8 @@ app.get("/health", (req, res) => res.json({ status: "OK" }));
 
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
+
+app.use("/api/v1/owner/workspaces",ownerWorkspaceRoutes)
 
 app.use(notFound);
 app.use(globalErrorHandler);
