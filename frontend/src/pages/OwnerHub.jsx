@@ -50,7 +50,11 @@ export default function OwnerHub() {
           </section>
         </div>
 
-        <p className="fs-muted">Space listings, bookings and earnings are coming soon.</p>
+        <div className="fs-banner">
+          <div><strong>Your workspaces</strong><span>Add, edit, publish or delete the places you list on FlashDesk.</span></div>
+          <Link to="/owner/workspaces" className="fs-btn-dark">Manage workspaces</Link>
+        </div>
+        <p className="fs-muted">Bookings and earnings are coming soon.</p>
       </main>
       <SiteFooter variant="partner" />
     </div>

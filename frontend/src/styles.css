@@ -630,8 +630,19 @@ h2,
 .fd-main {
   padding-top: 16px;
   padding-bottom: 12px;
-  grid-template-rows: clamp(770px, calc(100vh - 128px), 900px);
+  /* the card + hero take whatever height is left between the nav and footer */
+  grid-template-rows: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
   align-items: stretch;
+}
+@media (min-width: 992px) {
+  /* auth pages are exactly one screen tall: no page scroll */
+  .fd-page {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+  }
 }
 .fd-footer {
   padding-top: 8px;
@@ -781,3 +792,16 @@ h2,
 }
 .fd-google-hit > div { width: 100%; }
 .fd-google-hit iframe { width: 100% !important; height: 100% !important; }
+/* short desktop screens: tighten the forms so the longest one (sign-up) still fits without scrolling */
+@media (min-width: 992px) and (max-height: 860px) {
+  .fd-card { padding: 14px 24px; }
+  .fd-card .mt-5 { margin-top: 0.6rem !important; }
+  .fd-title { font-size: 21px; margin-bottom: 2px; }
+  .fd-sub { margin-bottom: 8px; font-size: 13px; }
+  .fd-input, .fd-google { height: 34px; }
+  .fd-btn-primary, .fd-btn-navy { height: 36px; }
+  .fd-card .mb-4 { margin-bottom: 0.6rem !important; }
+  .fd-divider { margin: 5px 0; }
+  .fd-rules { padding: 4px 10px; font-size: 11px; }
+  .fd-label { font-size: 12px; margin-bottom: 2px; }
+}

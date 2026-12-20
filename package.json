@@ -1,0 +1,17 @@
+{
+  "name": "flashdesk-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root workspace for the FlashDesk backend and frontend",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "install:all": "npm install",
+    "dev:backend": "npm run start --workspace=coworking",
+    "dev:frontend": "npm run dev --workspace=flashdesk-frontend",
+    "build": "npm run build --workspace=flashdesk-frontend",
+    "seed": "npm run seed --workspace=coworking"
+  }
+}

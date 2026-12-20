@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
-import RadarMap from "../components/RadarMap";
-import { fetchOffers, fetchVenues } from "../api/site";
+import WorkspaceMap from "../components/WorkspaceMap";
+import { fetchOffers, fetchWorkspaces } from "../api/site";
 import { errorMessage } from "../api/client";
 import {
   AMENITY_INFO, AMENITY_OPTIONS, AREA_OPTIONS, CATEGORY_TO_TYPE, NEARBY, PRICE_BOUNDS, TYPE_OPTIONS,
-  fmtEGP, mapsLink, pinPosition,
+  fmtEGP, hourLabel, mapsLink, shortName,
 } from "../lib/exploreData";
 
 const EMPTY = { type: "", amenities: [], area: "All Alexandria", min: "", max: "" };
@@ -48,17 +48,17 @@ export default function Explore() {
     setStatus("loading");
     const t = setTimeout(async () => {
       try {
-        const { venues } = await fetchVenues({
+        const { workspaces } = await fetchWorkspaces({
           q: query.trim() || undefined,
           type: filters.type || undefined,
-          area: filters.area !== "All Alexandria" ? filters.area : undefined,
+          neighborhood: filters.area !== "All Alexandria" ? filters.area : undefined,
           amenities: filters.amenities.length ? filters.amenities.join(",") : undefined,
           minPrice: filters.min === "" ? undefined : Number(filters.min),
           maxPrice: filters.max === "" ? undefined : Number(filters.max),
         });
         if (stale) return;
-        setResults(venues);
-        setSelectedVenue((cur) => (venues.some((v) => v.id === cur) ? cur : venues[0]?.id ?? null));
+        setResults(workspaces);
+        setSelectedVenue((cur) => (workspaces.some((w) => w.id === cur) ? cur : workspaces[0]?.id ?? null));
         setStatus("ready");
       } catch (e) {
         if (!stale) { setLoadError(errorMessage(e)); setStatus("error"); }
@@ -68,15 +68,15 @@ export default function Explore() {
   }, [query, filters]);
 
   useEffect(() => {
-    fetchVenues().then((d) => setAllVenues(d.venues)).catch(() => {});
-    fetchOffers().then((d) => setOffers(d.spaces)).catch(() => {});
+    fetchWorkspaces().then((d) => setAllVenues(d.workspaces)).catch(() => {});
+    fetchOffers().then((d) => setOffers(d.workspaces)).catch(() => {});
   }, []);
 
   const toggleLike = (id) => setLiked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const submit = (e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); };
 
-  const nearby = NEARBY.map((n) => ({ ...n, v: allVenues.find((v) => v.id === n.venue) })).filter((n) => n.v);
-  const near = nearby.find((n) => n.venue === selectedNear) || nearby[0];
+  const nearby = NEARBY.map((n) => ({ ...n, v: allVenues.find((v) => v.id === n.workspace) })).filter((n) => n.v);
+  const near = nearby.find((n) => n.workspace === selectedNear) || nearby[0];
   const topRated = [...allVenues].sort((a, b) => b.rating - a.rating || b.reviewCount - a.reviewCount).slice(0, 3);
 
   return (
@@ -104,11 +104,20 @@ export default function Explore() {
       <section className="fs-container fs-section" id="results">
         <div className="fs-section-head">
           <div>
-            <h2 className="fs-h2"><i className="bi bi-stars" /> {query || active ? "Matching workspaces" : "Recommended for you"}</h2>
-            <p className="fs-muted">{results.length} {results.length === 1 ? "venue" : "venues"} {query || active ? "match your search" : "based on your recent requests"}</p>
+            {view === "map" ? (
+              <>
+                <h2 className="fs-h2"><i className="bi bi-compass" /> Alexandria Workspace Radar</h2>
+                <p className="fs-muted">Click any workspace pin on the map to preview its space types and day pass pricing</p>
+              </>
+            ) : (
+              <>
+                <h2 className="fs-h2"><i className="bi bi-stars" /> {query || active ? "Matching workspaces" : "Recommended for you"}</h2>
+                <p className="fs-muted">{results.length} {results.length === 1 ? "workspace" : "workspaces"} {query || active ? "match your search" : "based on your recent requests"}</p>
+              </>
+            )}
           </div>
           <div className="fs-toggle" role="group" aria-label="Results view">
-            <button type="button" className={view === "grid" ? "on" : ""} aria-pressed={view === "grid"} onClick={() => setView("grid")}><i className="bi bi-grid" /> Grid View</button>
+            <button type="button" className={view === "grid" ? "on" : ""} aria-pressed={view === "grid"} onClick={() => setView("grid")}><i className="bi bi-grid" /> All Listings</button>
             <button type="button" className={view === "map" ? "on" : ""} aria-pressed={view === "map"} onClick={() => setView("map")}><i className="bi bi-map" /> Map Split View</button>
           </div>
         </div>
@@ -125,18 +134,36 @@ export default function Explore() {
             <button type="button" className="fs-btn-dark" onClick={clearAll}>Clear all</button>
           </div>
         ) : view === "grid" ? (
-          <div className="fs-grid-4">{results.map((v) => <VenueCard key={v.id} v={v} liked={liked.has(v.id)} onLike={() => toggleLike(v.id)} />)}</div>
+          <div className="fs-grid-4">{results.map((v) => <WorkspaceCard key={v.id} v={v} liked={liked.has(v.id)} onLike={() => toggleLike(v.id)} />)}</div>
         ) : (
-          <div className="fs-split">
-            <div className="fs-split-list">{results.map((v) => <VenueCard key={v.id} v={v} row liked={liked.has(v.id)} onLike={() => toggleLike(v.id)} selected={selectedVenue === v.id} onSelect={() => setSelectedVenue(v.id)} />)}</div>
-            <div className="fs-split-map">
-              <RadarMap
-                height={460}
-                pins={results.map((v) => ({ id: v.id, label: `${v.startingPrice} EGP`, ...pinPosition(v.location), aria: `${v.name}, from ${v.startingPrice} EGP a day` }))}
-                selectedId={selectedVenue}
-                onSelect={setSelectedVenue}
-              />
-            </div>
+          <div className="fs-radar-big">
+            <WorkspaceMap
+              height={520}
+              padBottom={130}
+              pins={results.map((w) => ({ id: w.id, ...w.location, label: `${w.startingPrice} EGP · ${shortName(w.name)}`, aria: `${w.name}, from ${w.startingPrice} EGP a day` }))}
+              selectedId={selectedVenue}
+              onSelect={setSelectedVenue}
+            >
+              <span className="fs-map-chip"><i className="bi bi-circle-fill" /> {results.length} Active {results.length === 1 ? "Hub" : "Hubs"} · Click any pin</span>
+              {(() => {
+                const w = results.find((x) => x.id === selectedVenue) ?? results[0];
+                return w && (
+                  <div className="fs-radar-card">
+                    <span className="fs-radar-thumb" style={{ backgroundImage: `url(${w.photos[0]})` }} />
+                    <div className="fs-radar-info">
+                      <span className="fs-open"><i className="bi bi-circle-fill" /> Open daily {hourLabel(w.opensAt)} – {hourLabel(w.closesAt)}</span>
+                      <strong>{w.name} · {w.neighborhood}</strong>
+                      <small>{w.types.join(" · ")} · <i className="bi bi-star-fill" /> {w.rating} ({w.reviewCount} reviews)</small>
+                    </div>
+                    <div className="fs-radar-price"><small>Day pass from</small><strong>{fmtEGP(w.startingPrice)} EGP</strong></div>
+                    <div className="fs-radar-actions">
+                      <a className="fs-btn-outline sm" href={mapsLink(w.location)} target="_blank" rel="noreferrer">Directions</a>
+                      <Link to={`/workspaces/${w.id}`} className="fs-btn-dark sm">View spaces</Link>
+                    </div>
+                  </div>
+                );
+              })()}
+            </WorkspaceMap>
           </div>
         )}
       </section>
@@ -145,32 +172,32 @@ export default function Explore() {
         <div className="fs-section-head">
           <div>
             <h2 className="fs-h2"><i className="bi bi-tag" /> Special Offers</h2>
-            <p className="fs-muted">Seasonal deals on Hot Desks, Quiet FlexPods, Meeting Rooms, and Private Suites across Alexandria</p>
+            <p className="fs-muted">Seasonal deals on desks, quiet pods, meeting rooms, and private offices across Alexandria</p>
           </div>
           <Link to="/explore" className="fs-link-arrow">View more <i className="bi bi-arrow-right" /></Link>
         </div>
         <div className="fs-grid-4">
           {offers.map((o) => {
-            const perk = AMENITY_INFO[o.venue.amenities[0]];
+            const perk = AMENITY_INFO[o.amenities[0]];
             return (
               <article key={o.id} className="fs-space-card">
                 <div className="fs-space-photo" style={{ backgroundImage: `url(${o.photos[0]})` }}>
-                  <span className="fs-tags"><span className="gold">{o.offerBadge}</span><span>{o.type}</span></span>
+                  <span className="fs-tags"><span className="gold">{o.offerBadge}</span><span>{o.types[0]}</span></span>
                   <button type="button" className="fs-heart" aria-pressed={liked.has(o.id)} aria-label={`Save ${o.name}`} onClick={() => toggleLike(o.id)}>
                     <i className={`bi ${liked.has(o.id) ? "bi-heart-fill" : "bi-heart"}`} />
                   </button>
                 </div>
                 <div className="fs-space-body">
                   <h3>{o.name}</h3>
-                  <p className="fs-muted">{o.venue.name} · {o.venue.area}</p>
+                  <p className="fs-muted">{o.neighborhood}, Alexandria</p>
                   <div className="fs-rating-row">
-                    <span className="fs-rating"><i className="bi bi-star-fill" /> {o.venue.rating} ({o.venue.reviewCount})</span>
-                    {perk && <span className="fs-rating green"><i className={`bi ${perk.icon}`} /> {o.venue.amenities[0]}</span>}
+                    <span className="fs-rating"><i className="bi bi-star-fill" /> {o.rating} ({o.reviewCount})</span>
+                    {perk && <span className="fs-rating green"><i className={`bi ${perk.icon}`} /> {o.amenities[0]}</span>}
                   </div>
                   <div className="fs-space-foot">
                     <small>Starting from</small>
-                    <div><strong>{fmtEGP(o.pricePerHour)}</strong> EGP/hour</div>
-                    <Link to={`/spaces/${o.id}`} className="fs-btn-dark block">Book now</Link>
+                    <div><strong>{fmtEGP(o.startingPrice)}</strong> EGP/day</div>
+                    <Link to={`/workspaces/${o.id}`} className="fs-btn-dark block">Book now</Link>
                   </div>
                 </div>
               </article>
@@ -190,17 +217,17 @@ export default function Explore() {
         <div className="fs-near">
           <div className="fs-near-list">
             {nearby.map(({ v, ...n }) => (
-              <article key={n.venue} className={`fs-near-card ${near?.venue === n.venue ? "selected" : ""}`} onClick={() => setSelectedNear(n.venue)}>
-                <div className="fs-near-photo" style={{ backgroundImage: `url(${v.photo})` }}><span>{n.distance}</span></div>
+              <article key={n.workspace} className={`fs-near-card ${near?.workspace === n.workspace ? "selected" : ""}`} onClick={() => setSelectedNear(n.workspace)}>
+                <div className="fs-near-photo" style={{ backgroundImage: `url(${v.photos[0]})` }}><span>{n.distance}</span></div>
                 <div className="fs-near-body">
                   <span className="fs-open"><i className="bi bi-circle-fill" /> {n.open}</span>
                   <h3>{v.name}</h3>
-                  <p className="fs-muted">{v.area}, Alexandria · {v.types.length} space {v.types.length === 1 ? "type" : "types"} available</p>
+                  <p className="fs-muted">{v.neighborhood}, Alexandria · {v.types.length} space {v.types.length === 1 ? "type" : "types"} available</p>
                   <div className="fs-chips">{v.types.map((c) => <span key={c}>{c}</span>)}</div>
                   <div className="fs-near-foot">
                     <span>From <strong>{v.startingPrice} EGP</strong> <small>/ day</small></span>
                     <span className="fs-match">{n.match}% Match</span>
-                    <Link to={`/spaces/${v.spaceId}`} className="fs-btn-dark sm" onClick={(e) => e.stopPropagation()}>View Spaces</Link>
+                    <Link to={`/workspaces/${v.id}`} className="fs-btn-dark sm" onClick={(e) => e.stopPropagation()}>View Spaces</Link>
                   </div>
                 </div>
               </article>
@@ -210,17 +237,17 @@ export default function Explore() {
           <aside className="fs-radar">
             <div className="fs-radar-head">
               <span><i className="bi bi-compass" /> Alexandria Radar</span>
-              <code>31.2001° N, 29.9187° E</code>
+              <code>{near ? `${near.v.location.lat}° N, ${near.v.location.lng}° E` : "Alexandria"}</code>
               {near && <a href={mapsLink(near.v.location)} target="_blank" rel="noreferrer" aria-label="Open in Google Maps"><i className="bi bi-box-arrow-up-right" /></a>}
             </div>
-            <RadarMap
+            <WorkspaceMap
               height={340}
-              pins={nearby.map((n) => ({ id: n.venue, label: `${n.v.startingPrice} EGP`, ...pinPosition(n.v.location), aria: `${n.v.name}, from ${n.v.startingPrice} EGP a day` }))}
-              selectedId={near?.venue}
+              pins={nearby.map((n) => ({ id: n.workspace, ...n.v.location, label: `${n.v.startingPrice} EGP`, aria: `${n.v.name}, from ${n.v.startingPrice} EGP a day` }))}
+              selectedId={near?.workspace}
               onSelect={setSelectedNear}
             >
               <span className="fs-map-chip"><i className="bi bi-circle-fill" /> Alexandria Coastline Transit: Clear</span>
-            </RadarMap>
+            </WorkspaceMap>
             {near && (
               <div className="fs-radar-foot">
                 <span className="fs-radar-a">A</span>
@@ -243,11 +270,11 @@ export default function Explore() {
           <div className="fs-grid-3">
             {topRated.map((v, i) => (
               <article key={v.id} className="fs-top-card">
-                <div className="fs-top-head"><span className="fs-rank">#{i + 1} OVERALL RANK</span><small>{v.area}</small></div>
+                <div className="fs-top-head"><span className="fs-rank">#{i + 1} OVERALL RANK</span><small>{v.neighborhood}</small></div>
                 <h3>{v.name}</h3>
                 <p>{v.description}</p>
                 <div className="fs-score-box"><span><b>★</b> Rating</span><span className="fs-score-val"><i className="bi bi-star-fill" /> {v.rating}<small>({v.reviewCount} reviews)</small></span></div>
-                <div className="fs-top-foot"><span><strong>{v.startingPrice} EGP</strong> <small>/day</small></span><Link to={`/spaces/${v.spaceId}`} className="fs-btn-dark sm">Book Space</Link></div>
+                <div className="fs-top-foot"><span><strong>{v.startingPrice} EGP</strong> <small>/day</small></span><Link to={`/workspaces/${v.id}`} className="fs-btn-dark sm">Book Space</Link></div>
               </article>
             ))}
           </div>
@@ -259,10 +286,10 @@ export default function Explore() {
   );
 }
 
-function VenueCard({ v, liked, onLike, row = false, selected = false, onSelect }) {
+function WorkspaceCard({ v, liked, onLike, row = false, selected = false, onSelect }) {
   return (
     <article className={`fs-space-card ${row ? "row" : ""} ${selected ? "selected" : ""}`} onClick={onSelect}>
-      <div className="fs-space-photo" style={{ backgroundImage: `url(${v.photo})` }}>
+      <div className="fs-space-photo" style={{ backgroundImage: `url(${v.photos[0]})` }}>
         <button type="button" className="fs-heart" aria-pressed={liked} aria-label={`Save ${v.name}`} onClick={(e) => { e.stopPropagation(); onLike(); }}>
           <i className={`bi ${liked ? "bi-heart-fill" : "bi-heart"}`} />
         </button>
@@ -275,7 +302,7 @@ function VenueCard({ v, liked, onLike, row = false, selected = false, onSelect }
         <div className="fs-space-foot">
           <small>Starting from</small>
           <div><strong>{v.startingPrice}</strong> EGP/day</div>
-          <Link to={`/spaces/${v.spaceId}`} className="fs-btn-dark block" onClick={(e) => e.stopPropagation()}>View spaces</Link>
+          <Link to={`/workspaces/${v.id}`} className="fs-btn-dark block" onClick={(e) => e.stopPropagation()}>View spaces</Link>
         </div>
       </div>
     </article>

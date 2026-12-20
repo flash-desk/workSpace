@@ -1,0 +1,219 @@
+{
+  "workspaces": [
+    {
+      "slug": "desk-hub",
+      "name": "The Desk Hub",
+      "description": "An architectural multi-space coworking hub in central Smouha. Choose from drop-in desks or equipped meeting rooms, backed by dual 10 Gbps fiber and an in-house specialty coffee bar.",
+      "status": "published",
+      "opensAt": 8,
+      "closesAt": 22,
+      "city": "Alexandria",
+      "neighborhood": "Smouha",
+      "address": "14 Albert Al Awal, Smouha, Alexandria",
+      "mapsLink": "https://www.google.com/maps/search/?api=1&query=31.2156,29.9422",
+      "location": {
+        "lat": 31.2156,
+        "lng": 29.9422
+      },
+      "amenities": [
+        "Wi-Fi",
+        "Coffee",
+        "AC",
+        "Power Outlets",
+        "Printing"
+      ],
+      "photos": [
+        "/assets/explore/detail-main.jpg",
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "autoApprove": true,
+      "host": "Karim Al-Sayed",
+      "rating": 4.8,
+      "reviewCount": 120,
+      "spaceTypes": [
+        {
+          "name": "Main Floor Flex Desk",
+          "type": "Shared workspace",
+          "capacity": 1,
+          "quantity": 14,
+          "hourlyPrice": 45,
+          "dayPassPrice": 180
+        },
+        {
+          "name": "8-Person Glass Boardroom",
+          "type": "Meeting room",
+          "capacity": 8,
+          "quantity": 2,
+          "hourlyPrice": 680,
+          "dayPassPrice": 2400
+        }
+      ]
+    },
+    {
+      "slug": "flux",
+      "name": "Flux Co-working Space",
+      "description": "Highest rated atmosphere in East Alexandria. Peaceful garden breakouts and a specialty café bar. Bookings here are reviewed by the host.",
+      "status": "published",
+      "opensAt": 8,
+      "closesAt": 22,
+      "city": "Alexandria",
+      "neighborhood": "Kafr Abdo",
+      "address": "Abdel Qader Ragab St, Kafr Abdo, Alexandria",
+      "mapsLink": "https://www.google.com/maps/search/?api=1&query=31.2381,29.9548",
+      "location": {
+        "lat": 31.2381,
+        "lng": 29.9548
+      },
+      "amenities": [
+        "Wi-Fi",
+        "Coffee",
+        "AC",
+        "Power Outlets"
+      ],
+      "photos": [
+        "/assets/home/space-2.jpg",
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "autoApprove": false,
+      "host": "Karim Al-Sayed",
+      "rating": 4.8,
+      "reviewCount": 184,
+      "offerBadge": "2-for-1 Hour",
+      "spaceTypes": [
+        {
+          "name": "Courtyard Desk",
+          "type": "Shared workspace",
+          "capacity": 1,
+          "quantity": 10,
+          "hourlyPrice": 35,
+          "dayPassPrice": 140
+        },
+        {
+          "name": "Garden Boardroom",
+          "type": "Meeting room",
+          "capacity": 8,
+          "quantity": 1,
+          "hourlyPrice": 480,
+          "dayPassPrice": 3000
+        }
+      ]
+    },
+    {
+      "slug": "pivot",
+      "name": "Pivot Co-working Space",
+      "description": "Smart-pass coworking with dual displays, printing and private suites in the Green Plaza district.",
+      "status": "published",
+      "opensAt": 8,
+      "closesAt": 22,
+      "city": "Alexandria",
+      "neighborhood": "Smouha",
+      "address": "Fawzy Moaz St., Green Plaza District, Alexandria",
+      "mapsLink": "https://www.google.com/maps/search/?api=1&query=31.2118,29.9412",
+      "location": {
+        "lat": 31.2118,
+        "lng": 29.9412
+      },
+      "amenities": [
+        "Wi-Fi",
+        "Coffee",
+        "AC",
+        "Power Outlets",
+        "Dual Displays",
+        "Printing"
+      ],
+      "photos": [
+        "/assets/home/space-3.jpg",
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "autoApprove": true,
+      "host": "Karim Al-Sayed",
+      "rating": 4.7,
+      "reviewCount": 312,
+      "offerBadge": "15% Off Week",
+      "spaceTypes": [
+        {
+          "name": "Smart Pass Desk",
+          "type": "Shared workspace",
+          "capacity": 1,
+          "quantity": 20,
+          "hourlyPrice": 28,
+          "dayPassPrice": 110
+        },
+        {
+          "name": "4-Person Private Suite",
+          "type": "Private office",
+          "capacity": 4,
+          "quantity": 3,
+          "hourlyPrice": 90,
+          "dayPassPrice": 720
+        }
+      ]
+    },
+    {
+      "slug": "aura",
+      "name": "Aura Co-working Space",
+      "description": "Sea-facing coworking on the Stanley corniche, with a terrace, window-row desks and a quiet focus zone.",
+      "status": "published",
+      "opensAt": 8,
+      "closesAt": 22,
+      "city": "Alexandria",
+      "neighborhood": "Stanley",
+      "address": "Corniche Blvd, Stanley Bridge, Alexandria",
+      "mapsLink": "https://www.google.com/maps/search/?api=1&query=31.233,29.949",
+      "location": {
+        "lat": 31.233,
+        "lng": 29.949
+      },
+      "amenities": [
+        "Wi-Fi",
+        "Coffee",
+        "AC",
+        "Power Outlets",
+        "Sea Terrace"
+      ],
+      "photos": [
+        "/assets/home/space-4.jpg",
+        "/assets/explore/detail-1.jpg",
+        "/assets/explore/detail-2.jpg",
+        "/assets/explore/detail-3.jpg"
+      ],
+      "autoApprove": true,
+      "host": "Karim Al-Sayed",
+      "rating": 4.6,
+      "reviewCount": 96,
+      "offerBadge": "20% Off Pass",
+      "spaceTypes": [
+        {
+          "name": "Terrace Desk",
+          "type": "Shared workspace",
+          "capacity": 1,
+          "quantity": 8,
+          "hourlyPrice": 50,
+          "dayPassPrice": 210
+        },
+        {
+          "name": "Sea-View Desk",
+          "type": "Shared workspace",
+          "capacity": 1,
+          "quantity": 10,
+          "hourlyPrice": 30,
+          "dayPassPrice": 160
+        },
+        {
+          "name": "Quiet Focus Pod",
+          "type": "Quiet pod",
+          "capacity": 1,
+          "quantity": 6,
+          "hourlyPrice": 40,
+          "dayPassPrice": 190
+        }
+      ]
+    }
+  ]
+}

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import SiteNav from "../components/SiteNav";
 import SiteFooter from "../components/SiteFooter";
 import { setMemberPlan, useMemberPlan } from "../lib/store";
@@ -24,7 +26,18 @@ const FAQ = [
 ];
 
 export default function Plans() {
-  const { plan, billing } = useMemberPlan();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const saved = useMemberPlan();
+  const [localBilling, setLocalBilling] = useState("monthly"); // logged-out visitors can still preview annual pricing
+  const [saveError, setSaveError] = useState("");
+  const plan = user ? saved.plan : null;
+  const billing = user ? saved.billing : localBilling;
+  const save = (patch) => {
+    if (!user) { if (patch.billing) return setLocalBilling(patch.billing); return navigate("/login"); }
+    setSaveError("");
+    setMemberPlan(patch).catch((e) => setSaveError(e.message));
+  };
   const [openFaq, setOpenFaq] = useState(0);
   const annual = billing === "annual";
   const price = (p) => (annual ? Math.round(p.price * (1 - DISCOUNT)) : p.price);
@@ -39,8 +52,8 @@ export default function Plans() {
             <p className="fs-muted">Book desks, focus pods, and café perks across Alexandria and Cairo. Switch, pause, or upgrade your pass anytime.</p>
           </div>
           <div className="fs-billing" role="group" aria-label="Billing cycle">
-            <button type="button" className={!annual ? "on" : ""} aria-pressed={!annual} onClick={() => setMemberPlan({ billing: "monthly" })}>Monthly</button>
-            <button type="button" className={annual ? "on" : ""} aria-pressed={annual} onClick={() => setMemberPlan({ billing: "annual" })}>Annual <span className="fs-pill-green">-{Math.round(DISCOUNT * 100)}%</span></button>
+            <button type="button" className={!annual ? "on" : ""} aria-pressed={!annual} onClick={() => save({ billing: "monthly" })}>Monthly</button>
+            <button type="button" className={annual ? "on" : ""} aria-pressed={annual} onClick={() => save({ billing: "annual" })}>Annual <span className="fs-pill-green">-{Math.round(DISCOUNT * 100)}%</span></button>
           </div>
         </div>
 
@@ -54,14 +67,15 @@ export default function Plans() {
                 {annual && p.price > 0 && <small className="fs-plan-billed">Billed annually</small>}
                 <p className="fs-plan-sum">{p.sum}</p>
                 <ul>{p.features.map((f) => <li key={f}><i className="bi bi-check-circle" /> {f}</li>)}</ul>
-                <button type="button" className={on ? "fs-btn-dark" : "fs-btn-outline"} aria-pressed={on} onClick={() => setMemberPlan({ plan: p.id })}>
+                <button type="button" className={on ? "fs-btn-dark" : "fs-btn-outline"} aria-pressed={on} onClick={() => save({ plan: p.id })}>
                   {on ? `Selected · ${p.name}` : `Select ${p.name}`}
                 </button>
               </article>
             );
           })}
         </div>
-        <p className="fs-demo-note left">Your selection is saved on this device for now. Billing isn't connected yet.</p>
+        {saveError && <p className="fs-w-error" role="alert">{saveError}</p>}
+        <p className="fs-demo-note left">Your selection is saved to your account. Billing isn't connected yet, so you won't be charged.</p>
 
         <section className="fs-faq-sec">
           <h2>Frequently asked questions</h2>

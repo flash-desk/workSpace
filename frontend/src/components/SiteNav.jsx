@@ -48,7 +48,7 @@ export default function SiteNav() {
 
         <nav className="fs-links d-none d-md-flex" aria-label="Main">
           {LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `fs-link ${isActive || (l.to === "/explore" && pathname.startsWith("/spaces")) ? "active" : ""}`}>
+            <NavLink key={l.to} to={l.to} end={l.end} className={({ isActive }) => `fs-link ${isActive || (l.to === "/explore" && pathname.startsWith("/workspaces")) ? "active" : ""}`}>
               {l.label}
             </NavLink>
           ))}
