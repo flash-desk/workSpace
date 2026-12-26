@@ -12,8 +12,11 @@ const bookingSchema = new mongoose.Schema(
     units: { type: Number, default: 1, min: 1 }, // how many desks / rooms
     total: { type: Number, required: true }, // EGP, always computed by the server
     paymentMethod: { type: String, enum: ["card", "instapay", "desk"], required: true }, // no payment provider yet: just the choice
-    status: { type: String, enum: ["confirmed", "pending", "canceled"], required: true },
-  },
+status: {
+  type: String,
+  enum: ["confirmed", "pending", "canceled", "declined"],
+  required: true
+},  },
   { timestamps: true },
 );
 bookingSchema.index({ spaceType: 1, date: 1, status: 1 });

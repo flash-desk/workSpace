@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import catchAsync from "../../middlewares/catchAsync.js";
 import AppError from "../../errors/AppError.js";
 import httpStateText from "../../utils/httpStateText.js";
-import { SpaceType } from "../workspaces/workspaces.model.js";
+import { SpaceType, Workspace } from "../workspaces/workspaces.model.js";
 import Booking, { bookingDTO, populateSpaceType } from "./bookings.model.js";
 import { createNotification } from "../notifications/notifications.service.js";
 
@@ -94,6 +94,178 @@ const myBookings = catchAsync(async (req, res) => {
   res.json({ status: httpStateText[200], data: { bookings: bookings.map(bookingDTO) } });
 });
 
+const ownerBookings = catchAsync(async (req, res) => {
+  // Get workspaces owned by the logged-in owner
+  const workspaceIds = await Workspace.find({
+    owner: req.currentUser.id,
+  }).distinct("_id");
+
+  // Get all space types that belong to these workspaces
+  const spaceTypeIds = await SpaceType.find({
+    workspace: { $in: workspaceIds },
+  }).distinct("_id");
+
+  // Get bookings for these space types
+  const bookings = await Booking.find({
+    spaceType: { $in: spaceTypeIds },
+  })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .populate("user", "firstName lastName email")
+    .populate(populateSpaceType);
+
+  const result = bookings.map((booking) => ({
+    ...bookingDTO(booking),
+    customer: booking.user
+      ? {
+          id: String(booking.user._id),
+          firstName: booking.user.firstName,
+          lastName: booking.user.lastName,
+          email: booking.user.email,
+        }
+      : null,
+  }));
+
+  res.json({
+    status: httpStateText[200],
+    data: { bookings: result },
+  });
+});
+
+const pendingOwnerBookings = catchAsync(async (req, res) => {
+  const workspaceIds = await Workspace.find({
+    owner: req.currentUser.id,
+  }).distinct("_id");
+
+  const spaceTypeIds = await SpaceType.find({
+    workspace: { $in: workspaceIds },
+  }).distinct("_id");
+
+  const bookings = await Booking.find({
+    spaceType: { $in: spaceTypeIds },
+    status: "pending",
+  })
+    .sort({ createdAt: -1 })
+    .limit(100)
+    .populate("user", "firstName lastName email")
+    .populate(populateSpaceType);
+
+  const result = bookings.map((booking) => ({
+    ...bookingDTO(booking),
+    customer: booking.user
+      ? {
+          id: String(booking.user._id),
+          firstName: booking.user.firstName,
+          lastName: booking.user.lastName,
+          email: booking.user.email,
+        }
+      : null,
+  }));
+
+  res.json({
+    status: httpStateText[200],
+    data: { bookings: result },
+  });
+});
+
+const acceptBooking = catchAsync(async (req, res) => {
+  const booking = await Booking.findOne({
+    code: req.params.id,
+  }).populate(populateSpaceType);
+
+  if (!booking) {
+    throw AppError.create(
+      "Booking not found",
+      404,
+      httpStateText[404]
+    );
+  }
+
+  const workspace = await Workspace.findOne({
+    _id: booking.spaceType.workspace._id,
+    owner: req.currentUser.id,
+  });
+
+  if (!workspace) {
+    throw AppError.create(
+      "You are not allowed to manage this booking",
+      403,
+      httpStateText[403]
+    );
+  }
+
+  if (booking.status !== "pending") {
+    throw AppError.create(
+      "Only pending bookings can be accepted",
+      409,
+      httpStateText[409]
+    );
+  }
+
+  booking.status = "confirmed";
+  await booking.save();
+
+  await createNotification(booking.user, {
+    type: "booking_accepted",
+    title: "Booking Accepted",
+    body: `Your booking ${booking.code} has been accepted.`,
+  });
+
+  res.json({
+    status: httpStateText[200],
+    data: { booking: bookingDTO(booking) },
+  });
+});
+
+const rejectBooking = catchAsync(async (req, res) => {
+  const booking = await Booking.findOne({
+    code: req.params.id,
+  }).populate(populateSpaceType);
+
+  if (!booking) {
+    throw AppError.create(
+      "Booking not found",
+      404,
+      httpStateText[404]
+    );
+  }
+
+  const workspace = await Workspace.findOne({
+    _id: booking.spaceType.workspace._id,
+    owner: req.currentUser.id,
+  });
+
+  if (!workspace) {
+    throw AppError.create(
+      "You are not allowed to manage this booking",
+      403,
+      httpStateText[403]
+    );
+  }
+
+  if (booking.status !== "pending") {
+    throw AppError.create(
+      "Only pending bookings can be rejected",
+      409,
+      httpStateText[409]
+    );
+  }
+
+  booking.status = "declined";
+  await booking.save();
+
+  await createNotification(booking.user, {
+    type: "booking_declined",
+    title: "Booking Rejected",
+    body: `Your booking ${booking.code} has been rejected.`,
+  });
+
+  res.json({
+    status: httpStateText[200],
+    data: { booking: bookingDTO(booking) },
+  });
+});
+
 const cancelBooking = catchAsync(async (req, res, next) => {
   const booking = await Booking.findOne({ code: req.params.id, user: req.currentUser.id }).populate(populateSpaceType);
   if (!booking) return next(fail("Booking not found", 404));
@@ -111,4 +283,4 @@ const cancelBooking = catchAsync(async (req, res, next) => {
   res.json({ status: httpStateText[200], data: { booking: bookingDTO(booking) } });
 });
 
-export { createBooking, myBookings, cancelBooking };
+export { createBooking, myBookings, cancelBooking, ownerBookings , pendingOwnerBookings ,acceptBooking,  rejectBooking};

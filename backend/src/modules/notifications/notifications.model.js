@@ -2,8 +2,14 @@ import mongoose from "mongoose";
 import { clientJSON } from "../../utils/toClient.js";
 
 // Icon, colour and buttons are decided by the client from `type`.
-export const NOTIFICATION_TYPES = ["booking_confirmed", "booking_requested", "booking_canceled", "order_placed"];
-
+export const NOTIFICATION_TYPES = [
+  "booking_confirmed",
+  "booking_requested",
+  "booking_canceled",
+  "booking_accepted",
+  "booking_declined",
+  "order_placed",
+];
 const notificationSchema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
