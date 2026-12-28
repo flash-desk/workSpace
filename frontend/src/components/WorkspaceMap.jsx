@@ -8,12 +8,14 @@ import { addBaseLayer } from "../lib/tiles";
 const ALEX = [31.2156, 29.9422];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-export default function WorkspaceMap({ pins = [], selectedId, onSelect, height = 320, zoom = 14, padBottom = 60, children }) {
+export default function WorkspaceMap({ pins = [], selectedId, onSelect, height = 320, zoom = 14, padBottom = 60, userPos, onUserMove, onPick, route, children }) {
   const box = useRef(null);
   const map = useRef(null);
   const layer = useRef(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const onUserMoveRef = useRef(onUserMove);
+  onUserMoveRef.current = onUserMove;
 
   // create once
   useEffect(() => {
@@ -59,8 +61,37 @@ export default function WorkspaceMap({ pins = [], selectedId, onSelect, height =
   // follow the selected pin
   useEffect(() => {
     const p = pins.find((x) => x.id === selectedId);
-    if (p && map.current && pins.length > 1) map.current.panTo([p.lat, p.lng], { animate: true });
+    if (p && !userPos && map.current && pins.length > 1) map.current.panTo([p.lat, p.lng], { animate: true });
   }, [selectedId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // pick location by clicking
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !onPick) return;
+    const pick = (e) => onPick({ lat: e.latlng.lat, lng: e.latlng.lng });
+    m.on("click", pick);
+    return () => { m.off("click", pick); };
+  }, [onPick]);
+
+  // user location
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !userPos) return;
+    const icon = L.divIcon({ className: "fs-me-wrap", html: '<span class="fs-me"></span>', iconSize: [18, 18] });
+    const me = L.marker([userPos.lat, userPos.lng], { icon, title: "Your location (drag to correct)", draggable: true, zIndexOffset: 2000 }).addTo(m);
+    me.on("dragend", () => { const { lat, lng } = me.getLatLng(); onUserMoveRef.current?.({ lat, lng }); });
+    if (!route) m.setView([userPos.lat, userPos.lng], 15);
+    return () => { me.remove(); };
+  }, [userPos]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // route line
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !route) return;
+    const line = L.polyline(route.path, { color: "#2563eb", weight: 5, opacity: 0.85, dashArray: route.approx ? "6 8" : null }).addTo(m);
+    m.fitBounds(line.getBounds(), { paddingTopLeft: [60, 60], paddingBottomRight: [60, padBottom], maxZoom: 16 });
+    return () => { line.remove(); };
+  }, [route]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="fs-lmap" style={{ height }}>

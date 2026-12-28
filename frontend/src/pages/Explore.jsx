@@ -9,6 +9,7 @@ import {
   AMENITY_INFO, AMENITY_OPTIONS, AREA_OPTIONS, CATEGORY_TO_TYPE, NEARBY, PRICE_BOUNDS, TYPE_OPTIONS,
   fmtEGP, hourLabel, mapsLink, shortName,
 } from "../lib/exploreData";
+import { airKm, fetchRoute, fmtKm } from "../lib/route";
 
 const EMPTY = { type: "", amenities: [], area: "All Alexandria", min: "", max: "" };
 
@@ -26,6 +27,31 @@ export default function Explore() {
   const [selectedVenue, setSelectedVenue] = useState(null);
   const [allVenues, setAllVenues] = useState([]); // unfiltered: feeds "near you" and "top rated"
   const [offers, setOffers] = useState([]);
+
+  const [userPos, setUserPos] = useState(null);
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState("");
+  const [mode, setMode] = useState("car"); // car | foot
+  const [route, setRoute] = useState(null);
+
+  const locate = () => {
+    setView("map");
+    setLocError("");
+    document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
+    if (!navigator.geolocation) return setLocError("Your browser doesn't support location.");
+    setLocating(true);
+    const found = ({ coords }) => { setUserPos({ lat: coords.latitude, lng: coords.longitude }); setLocating(false); };
+    const failed = (err) => {
+      console.warn("Geolocation:", err.code, err.message);
+      setLocError(`${err.code === 1 ? "Location is blocked." : "Couldn't find your location."} Click on the map to set it yourself.`);
+      setLocating(false);
+    };
+    navigator.geolocation.getCurrentPosition(
+      found,
+      (err) => (err.code === 1 ? failed(err) : navigator.geolocation.getCurrentPosition(found, failed, { timeout: 20000, maximumAge: 600000 })),
+      { enableHighAccuracy: true, timeout: 8000 },
+    );
+  };
 
   // keep state in sync if the user navigates to /explore?... again (e.g. from Home search)
   useEffect(() => {
@@ -72,6 +98,21 @@ export default function Explore() {
     fetchOffers().then((d) => setOffers(d.workspaces)).catch(() => {});
   }, []);
 
+  const target = results.find((x) => x.id === selectedVenue) ?? results[0];
+  const to = target?.location;
+
+  useEffect(() => {
+    setRoute(null);
+    if (!userPos || !to) return;
+    const ctrl = new AbortController();
+    fetchRoute(userPos, to, mode, ctrl.signal)
+      .then(setRoute)
+      .catch(() => {
+        if (!ctrl.signal.aborted) setRoute({ approx: true, km: airKm(userPos, to), path: [[userPos.lat, userPos.lng], [to.lat, to.lng]] });
+      });
+    return () => ctrl.abort();
+  }, [userPos, to?.lat, to?.lng, mode]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const toggleLike = (id) => setLiked((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const submit = (e) => { e.preventDefault(); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); };
 
@@ -88,11 +129,15 @@ export default function Explore() {
         <form className="fs-search" onSubmit={submit} role="search">
           <i className="bi bi-search" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search Alexandria, hot desks, quiet pods…" aria-label="Search workspaces" />
+          <button type="button" className={`fs-locate-btn ${userPos ? "on" : ""}`} onClick={locate} disabled={locating} aria-label="Show my location on the map" title="My location">
+            <i className={`bi ${locating ? "bi-arrow-repeat fs-spin" : userPos ? "bi-geo-alt-fill" : "bi-crosshair"}`} />
+          </button>
           <button type="button" className={`fs-filter-btn ${showFilters ? "on" : ""}`} aria-expanded={showFilters} onClick={() => setShowFilters((s) => !s)}>
             <i className="bi bi-sliders" /> Filters{active ? ` (on)` : ""}
           </button>
           <button type="submit" className="fs-btn-dark">Search</button>
         </form>
+        {locError && <p className="fs-loc-error" role="alert">{locError}</p>}
       </section>
 
       {showFilters && (
@@ -139,14 +184,18 @@ export default function Explore() {
           <div className="fs-radar-big">
             <WorkspaceMap
               height={520}
-              padBottom={130}
+              padBottom={170}
+              userPos={userPos}
+              onUserMove={setUserPos}
+              onPick={locError ? (p) => { setUserPos(p); setLocError(""); } : undefined}
+              route={route}
               pins={results.map((w) => ({ id: w.id, ...w.location, label: `${w.startingPrice} EGP · ${shortName(w.name)}`, aria: `${w.name}, from ${w.startingPrice} EGP a day` }))}
               selectedId={selectedVenue}
               onSelect={setSelectedVenue}
             >
               <span className="fs-map-chip"><i className="bi bi-circle-fill" /> {results.length} Active {results.length === 1 ? "Hub" : "Hubs"} · Click any pin</span>
               {(() => {
-                const w = results.find((x) => x.id === selectedVenue) ?? results[0];
+                const w = target;
                 return w && (
                   <div className="fs-radar-card">
                     <span className="fs-radar-thumb" style={{ backgroundImage: `url(${w.photos[0]})` }} />
@@ -155,9 +204,21 @@ export default function Explore() {
                       <strong>{w.name} · {w.neighborhood}</strong>
                       <small>{w.types.join(" · ")} · <i className="bi bi-star-fill" /> {w.rating} ({w.reviewCount} reviews)</small>
                     </div>
+                    {userPos && (
+                      <div className="fs-trip" aria-live="polite">
+                        <div role="group" aria-label="Travel mode">
+                          {[["car", "bi-car-front-fill", "Driving"], ["foot", "bi-person-walking", "Walking"]].map(([k, icon, name]) => (
+                            <button key={k} type="button" className={mode === k ? "on" : ""} aria-pressed={mode === k} aria-label={name} title={name} onClick={() => setMode(k)}><i className={`bi ${icon}`} /></button>
+                          ))}
+                        </div>
+                        <span>
+                          {!route ? "Finding route…" : route.approx ? `${fmtKm(route.km)} straight line (route unavailable)` : <><strong>{route.minutes} min</strong> · {fmtKm(route.km)}</>}
+                        </span>
+                      </div>
+                    )}
                     <div className="fs-radar-price"><small>Day pass from</small><strong>{fmtEGP(w.startingPrice)} EGP</strong></div>
                     <div className="fs-radar-actions">
-                      <a className="fs-btn-outline sm" href={mapsLink(w.location)} target="_blank" rel="noreferrer">Directions</a>
+                      <a className="fs-btn-outline sm" href={userPos ? `https://www.google.com/maps/dir/?api=1&origin=${userPos.lat},${userPos.lng}&destination=${w.location.lat},${w.location.lng}&travelmode=${mode === "car" ? "driving" : "walking"}` : mapsLink(w.location)} target="_blank" rel="noreferrer">Directions</a>
                       <Link to={`/workspaces/${w.id}`} className="fs-btn-dark sm">View spaces</Link>
                     </div>
                   </div>

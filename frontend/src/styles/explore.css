@@ -449,3 +449,15 @@ a.fs-icon-btn { text-decoration: none; }
 .fs-type .fs-dot-radio { position: static; flex: none; }
 .fs-type.on .fs-dot-radio { border-color: var(--fd-green); background: var(--fd-green); box-shadow: inset 0 0 0 3px #fff; }
 .fs-modal-icon.red { background: #fde9e2; color: #b33a12; }
+
+.fs-locate-btn { flex: none; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 17px; cursor: pointer; }
+.fs-locate-btn:hover, .fs-locate-btn.on { background: #e8efff; color: #2563eb; }
+.fs-spin { display: inline-block; animation: fs-spin 1s linear infinite; }
+@keyframes fs-spin { to { transform: rotate(360deg); } }
+.fs-loc-error { margin: 8px 0 0; font-size: 13px; color: #b42318; }
+.fs-me { display: block; width: 18px; height: 18px; border-radius: 50%; background: #2563eb; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(37, 99, 235, .25); }
+.fs-trip { flex-basis: 100%; order: 10; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.fs-trip div { display: flex; gap: 4px; }
+.fs-trip button { border: 1px solid #d5dae6; background: #fff; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+.fs-trip button.on { background: #2563eb; border-color: #2563eb; color: #fff; }
+.fs-radar-card:has(.fs-trip) { flex-wrap: wrap; }
