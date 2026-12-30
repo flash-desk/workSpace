@@ -88,6 +88,11 @@
   .fs-owner-top { padding: 10px 16px; }
 }
 
+@media (max-width: 640px) {
+  .fs-grid-2 { grid-template-columns: 1fr; }
+  .fs-grid-4 { grid-template-columns: 1fr 1fr; }
+  .fs-setting { flex-direction: column; align-items: flex-start; }
+}
 
 .fs-owner-main:has(.hub-layout) { max-width: none; width: 100%; padding: 0; }
 .fs-owner-main .fs-hub { max-width: none; margin: 0; padding: 0; }
